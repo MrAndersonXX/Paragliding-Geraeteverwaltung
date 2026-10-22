@@ -352,6 +352,25 @@ body {
     text-transform: uppercase;
 }
 
+.detail-section.version-inventory {
+    grid-column: 1 / -1;
+}
+
+.version-inventory > h3 {
+    padding-right: 1.5rem;
+    position: relative;
+}
+
+.version-package-list {
+    margin-top: 0.75rem;
+}
+
+.version-package-list summary {
+    cursor: pointer;
+    font-weight: 600;
+    padding: 0.5rem 0;
+}
+
 .detail-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

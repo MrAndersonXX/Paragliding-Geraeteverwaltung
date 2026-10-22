@@ -4,12 +4,14 @@ require __DIR__ . '/_layout.php';
 require_once __DIR__ . '/../src/NotificationService.php';
 require_once __DIR__ . '/../src/Auth.php';
 require_once __DIR__ . '/../src/RegionalSettings.php';
+require_once __DIR__ . '/../src/VersionInfo.php';
 
 use Glider\Storage;
 use Glider\NotificationService;
 use Glider\Auth;
 use Glider\I18n;
 use Glider\RegionalSettings;
+use Glider\VersionInfo;
 
 Auth::requireAdmin();
 $settings = Storage::readSettings();
@@ -61,6 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $configuredLanguage = I18n::configuredDefault();
+$versionInfo = $editMode ? null : VersionInfo::collect();
 pageHeader(__('page.settings'));
 if ($message !== ''): ?><div class="<?= e($messageClass ?? 'alert'); ?>"><?= e($message); ?></div><?php endif; ?>
 <section class="card edit-surface">
@@ -72,6 +75,29 @@ if ($message !== ''): ?><div class="<?= e($messageClass ?? 'alert'); ?>"><?= e($
                 <section class="detail-section"><h3><?= e(t('settings.section.app')); ?></h3><div class="detail-grid"><div class="detail-row"><span class="detail-label"><?= e(t('settings.app_name')); ?></span><span class="detail-value"><?= e($settings['app']['name'] ?? 'Glider Equipment Tracker'); ?></span></div><div class="detail-row"><span class="detail-label"><?= e(t('settings.default_language')); ?></span><span class="detail-value"><?= e($configuredLanguage !== null ? I18n::LANGUAGES[$configuredLanguage] : t('settings.default_language_auto')); ?></span></div><div class="detail-row"><span class="detail-label"><?= e(t('settings.timezone')); ?></span><span class="detail-value"><?= e($settings['regional']['timezone'] ?? ($settings['app']['timezone'] ?? 'Europe/Berlin')); ?></span></div><div class="detail-row"><span class="detail-label">Land</span><span class="detail-value"><?= e(RegionalSettings::countries()[$settings['regional']['country'] ?? 'DE'] ?? 'Deutschland'); ?></span></div><div class="detail-row"><span class="detail-label">Datumsformat</span><span class="detail-value"><?= e(RegionalSettings::dateFormats()[$settings['regional']['date_format'] ?? 'd.m.Y'] ?? '31.12.2026'); ?></span></div></div></section>
                 <section class="detail-section"><h3>Mailversand</h3><div class="detail-grid"><div class="detail-row"><span class="detail-label">SMTP Host</span><span class="detail-value"><?= e($settings['mail']['host'] ?? 'Nicht konfiguriert'); ?></span></div><div class="detail-row"><span class="detail-label">SMTP Port</span><span class="detail-value"><?= e($settings['mail']['port'] ?? '587'); ?></span></div><div class="detail-row"><span class="detail-label">Benutzername</span><span class="detail-value"><?= e($settings['mail']['username'] ?? 'Nicht konfiguriert'); ?></span></div><div class="detail-row"><span class="detail-label">Verschlüsselung</span><span class="detail-value"><?= e($settings['mail']['encryption'] ?? 'tls'); ?></span></div><div class="detail-row"><span class="detail-label">Absenderadresse</span><span class="detail-value"><?= e($settings['mail']['from_address'] ?? 'Nicht konfiguriert'); ?></span></div><div class="detail-row"><span class="detail-label">Absendername</span><span class="detail-value"><?= e($settings['mail']['from_name'] ?? 'Glider Equipment Tracker'); ?></span></div></div></section>
                 <section class="detail-section"><h3>Bildersuche</h3><div class="detail-grid"><div class="detail-row"><span class="detail-label">Status</span><span class="detail-value"><?= !empty($settings['image_search']['enabled']) ? 'Aktiviert' : 'Deaktiviert'; ?></span></div><div class="detail-row"><span class="detail-label">SerpApi-Key</span><span class="detail-value"><?= ($settings['image_search']['serpapi_key'] ?? '') !== '' ? 'Hinterlegt (echte Produktfotos)' : 'Nicht konfiguriert (Fallback: Openverse)'; ?></span></div></div></section>
+                <section class="detail-section version-inventory">
+                    <h3><?= e(t('settings.versions_heading')); ?> <span class="info-field" tabindex="0" aria-label="<?= e(t('settings.versions_info_label')); ?>">i<span class="info-explanation" role="tooltip"><?= e(t('settings.versions_info')); ?></span></span></h3>
+                    <div class="detail-grid">
+                        <div class="detail-row"><span class="detail-label"><?= e(t('settings.version_application')); ?></span><span class="detail-value"><?= e($versionInfo['app']); ?></span></div>
+                        <div class="detail-row"><span class="detail-label">PHP</span><span class="detail-value"><?= e($versionInfo['php']); ?></span></div>
+                        <div class="detail-row"><span class="detail-label">Nginx</span><span class="detail-value"><?= e($versionInfo['web_server'] ?? t('settings.version_unavailable')); ?></span></div>
+                        <div class="detail-row"><span class="detail-label">Composer</span><span class="detail-value"><?= e($versionInfo['composer_cli'] ?? t('settings.version_unavailable')); ?></span></div>
+                    </div>
+                    <?php foreach ([
+                        ['label' => t('settings.version_php_extensions'), 'packages' => $versionInfo['extensions']],
+                        ['label' => t('settings.version_composer_packages'), 'packages' => $versionInfo['composer_packages']],
+                        ['label' => t('settings.version_alpine_packages'), 'packages' => $versionInfo['alpine_packages']],
+                    ] as $packageGroup): ?>
+                        <details class="version-package-list">
+                            <summary><?= e(t('settings.version_group_summary', ['name' => $packageGroup['label'], 'count' => count($packageGroup['packages'])])); ?></summary>
+                            <?php if ($packageGroup['packages'] === []): ?><p class="form-hint"><?= e(t('settings.version_no_packages')); ?></p><?php else: ?>
+                                <div class="table-wrap"><table data-sortable><thead><tr><th><button type="button" class="sort-button" data-sort="0"><?= e(t('settings.version_package')); ?></button></th><th><button type="button" class="sort-button" data-sort="1"><?= e(t('settings.version_number')); ?></button></th></tr></thead><tbody>
+                                    <?php foreach ($packageGroup['packages'] as $package): ?><tr><td><?= e($package['name']); ?></td><td><?= e($package['version']); ?></td></tr><?php endforeach; ?>
+                                </tbody></table></div>
+                            <?php endif; ?>
+                        </details>
+                    <?php endforeach; ?>
+                </section>
             </div>
         <?php else: ?>
             <div class="form-sections">

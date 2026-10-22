@@ -1,4 +1,6 @@
-FROM php:8.3-fpm-alpine
+FROM php:8.5.12-fpm-alpine
+
+COPY docker/php/php.ini /usr/local/etc/php/conf.d/zz-glider.ini
 
 RUN apk add --no-cache \
     bash \

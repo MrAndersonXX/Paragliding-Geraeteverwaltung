@@ -15,7 +15,7 @@ header('Content-Type: application/json');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
-    echo json_encode(['success' => false, 'message' => __('ajax.method_not_allowed')]);
+    echo json_encode(['success' => false, 'message' => t('error.method_not_allowed')]);
     exit;
 }
 
@@ -33,13 +33,13 @@ foreach ($equipment as $existingIndex => $existing) {
 $currentUser = Auth::user();
 if ($index === null || (!Auth::isAdmin() && (int) ($equipment[$index]['user_id'] ?? 0) !== (int) ($currentUser['id'] ?? 0))) {
     http_response_code(403);
-    echo json_encode(['success' => false, 'message' => __('ajax.access_denied')]);
+    echo json_encode(['success' => false, 'message' => t('error.access_denied')]);
     exit;
 }
 
 if ($imageUrl === '') {
     http_response_code(400);
-    echo json_encode(['success' => false, 'message' => __('ajax.image_url_missing')]);
+    echo json_encode(['success' => false, 'message' => t('image_search.no_url')]);
     exit;
 }
 
@@ -54,5 +54,5 @@ try {
     echo json_encode(['success' => true, 'image_url' => '/equipment_image.php?id=' . $equipmentId . '&v=' . time()]);
 } catch (\Throwable $exception) {
     http_response_code(422);
-    echo json_encode(['success' => false, 'message' => __('ajax.image_import_failed')]);
+    echo json_encode(['success' => false, 'message' => t('equipment.image_select_failed')]);
 }

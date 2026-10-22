@@ -24,6 +24,7 @@ class Auth
                 'cookie_samesite' => 'Lax',
             ]);
         }
+        I18n::applyRequestedLocale();
         self::migrateUsers();
         self::$booted = true;
         self::restoreRememberedLogin();
@@ -52,7 +53,7 @@ class Auth
         self::requireActiveAccount();
         if (!self::isAdmin()) {
             http_response_code(403);
-            exit('Zugriff verweigert.');
+            exit(I18n::t('error.access_denied'));
         }
     }
 
@@ -428,6 +429,6 @@ class Auth
     private static function userLabel(array $user): string
     {
         $name = trim((string) (($user['first_name'] ?? '') . ' ' . ($user['last_name'] ?? '')));
-        return $name !== '' ? $name : 'Unbekannter Benutzer';
+        return $name !== '' ? $name : I18n::t('storage.unknown_user');
     }
 }

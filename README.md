@@ -132,6 +132,18 @@ Für jedes Gerät können erfasst werden:
 - Der jüngste Eintrag steht oben, der älteste unten.
 - Die Prüfungshistorie wird in `storage/data/equipment.json` je Gerät gespeichert.
 
+### Sprachen (Deutsch / Englisch)
+
+- Alle Oberflächentexte, Meldungen und E-Mails liegen in je einer Datei pro Sprache: `lang/de.json` (Referenz) und `lang/en.json`. Platzhalter wie `{name}` werden zur Laufzeit ersetzt und müssen in jeder Übersetzung erhalten bleiben.
+- Die Sprache wird über `DE | EN` in der Seitenleiste bzw. auf der Anmeldeseite umgeschaltet. Angemeldete Benutzer behalten ihre Wahl im Profil; E-Mails (z. B. Prüfungserinnerungen) gehen in der Sprache des Empfängers raus.
+- Ohne eigene Wahl gilt die Standardsprache aus den Einstellungen, sonst die Browsersprache, sonst Deutsch. Fehlt ein Text in einer Sprache, wird der deutsche Text angezeigt.
+- Selbst angelegte Stammdaten (Gerätetypen, Dokumentkategorien, Gerätenamen) werden nicht übersetzt. Die Typen `Rettungsgerät`, `Gurtzeug` und `Frontcontainer` werden von der Zuordnungsprüfung namentlich erkannt und sollten daher nicht umbenannt werden.
+- Werkzeug für Übersetzer:
+  - `php scripts/translations.php check` meldet fehlende Schlüssel und abweichende Platzhalter.
+  - `php scripts/translations.php export en > en.csv` exportiert eine Sprache als CSV (Schlüssel, deutscher Referenztext, Übersetzung) zur Bearbeitung durch Muttersprachler.
+  - `php scripts/translations.php import en en.csv` übernimmt die bearbeitete CSV wieder nach `lang/en.json`.
+- Eine weitere Sprache wird ergänzt, indem `lang/<code>.json` angelegt und der Code in `Glider\I18n::LANGUAGES` eingetragen wird.
+
 ## Verzeichnisstruktur
 
 ```text
@@ -164,6 +176,9 @@ Für jedes Gerät können erfasst werden:
 │       └── .gitkeep
 ├── mysql/
 │   └── .gitkeep
+├── lang/
+│   ├── de.json
+│   └── en.json
 ├── public/
 │   ├── index.php
 │   ├── login.php
@@ -172,11 +187,14 @@ Für jedes Gerät können erfasst werden:
 │   └── assets/
 │       └── styles.css
 ├── scripts/
-│   └── checks.php
+│   ├── checks.php
+│   └── translations.php
 ├── src/
 │   ├── Auth.php
 │   ├── Config.php
 │   ├── BackupManager.php
+│   ├── I18n.php
+│   ├── helpers.php
 │   └── NotificationService.php
 ├── redis/
 │   └── .gitkeep

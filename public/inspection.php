@@ -38,7 +38,7 @@ if ($item === null) {
 }
 if (!Auth::isAdmin() && (int) ($item['user_id'] ?? 0) !== (int) (Auth::user()['id'] ?? 0)) {
     http_response_code(403);
-    exit('Zugriff verweigert.');
+    exit(t('error.access_denied'));
 }
 
 $message = '';
@@ -63,13 +63,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     ];
     $uploadCount = is_array($uploadedDocuments['name'] ?? null) ? count($uploadedDocuments['name']) : 0;
     if ($purchaseDate === '' || InspectionCalculator::nextDate($purchaseDate, 1) === '') {
-        $message = 'Bitte zuerst ein gültiges Anschaffungsdatum am Gerät hinterlegen.';
+        $message = t('inspection.purchase_date_missing');
     } elseif ($inspectionIntervalMonths <= 0) {
-        $message = 'Bitte ein Prüfungsintervall größer als 0 Monate angeben.';
+        $message = t('validation.interval_required');
     } elseif ($lastInspectionDate === '' || $lastInspectionDate < $purchaseDate || $nextInspectionDate === '') {
-        $message = 'Bitte ein gültiges tatsächliches Prüfungsdatum ab dem Anschaffungsdatum angeben.';
+        $message = t('inspection.invalid_date');
     } elseif ($uploadCount !== count($documentCategoryIds)) {
-        $message = 'Bitte jedem Dokument eine Dokumentenkategorie zuordnen.';
+        $message = t('inspection.category_required_each');
     } else {
         $categoryIds = array_fill_keys(array_map('intval', array_column($documentCategories, 'id')), true);
         $pendingDocuments = [];
@@ -77,26 +77,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = (int) ($uploadedDocuments['error'][$index] ?? UPLOAD_ERR_NO_FILE);
             if ($error === UPLOAD_ERR_NO_FILE) {
                 if (trim((string) $categoryId) !== '') {
-                    $message = 'Bitte lade für jede ausgewählte Dokumentenkategorie eine Datei hoch.';
+                    $message = t('inspection.file_required_each');
                     break;
                 }
                 continue;
             }
             if ($error !== UPLOAD_ERR_OK || !isset($categoryIds[(int) $categoryId])) {
-                $message = 'Jedes Dokument muss erfolgreich hochgeladen und einer gültigen Dokumentenkategorie zugeordnet werden.';
+                $message = t('inspection.upload_invalid');
                 break;
             }
             if ((int) ($uploadedDocuments['size'][$index] ?? 0) > 10 * 1024 * 1024) {
-                $message = 'Dokumente dürfen maximal 10 MB groß sein.';
+                $message = t('inspection.file_too_large');
                 break;
             }
             $temporaryPath = $uploadedDocuments['tmp_name'][$index] ?? '';
             $mimeType = $temporaryPath !== '' ? (new finfo(FILEINFO_MIME_TYPE))->file($temporaryPath) : false;
             if (!is_string($mimeType) || !in_array($mimeType, $allowedMimeTypes, true)) {
-                $message = 'Erlaubt sind PDF-, JPG-, PNG-, WebP- und Textdateien.';
+                $message = t('inspection.file_type_not_allowed');
                 break;
             }
-            $originalName = basename((string) ($uploadedDocuments['name'][$index] ?? 'Dokument'));
+            $originalName = basename((string) ($uploadedDocuments['name'][$index] ?? t('inspection.document_fallback_name')));
             $storedName = bin2hex(random_bytes(16)) . '-' . preg_replace('/[^A-Za-z0-9._-]/', '_', $originalName);
             $pendingDocuments[] = [
                 'equipment_id' => $id,
@@ -115,7 +115,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             foreach ($pendingDocuments as $pendingDocument) {
                 $storedPath = Storage::equipmentUploadDirectory() . '/' . $pendingDocument['stored_name'];
                 if (!move_uploaded_file($pendingDocument['temporary_path'], $storedPath)) {
-                    $message = 'Ein Dokument konnte nicht gespeichert werden.';
+                    $message = t('inspection.store_failed');
                     break;
                 }
                 unset($pendingDocument['temporary_path']);
@@ -150,7 +150,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $inspectionHistory[] = [
                     'id' => $nextHistoryId + 1,
                     'date' => $lastInspectionDate,
-                    'label' => 'Prüfung',
+                    'label' => '',
                     'recorded_at' => date('c'),
                 ];
                 $equipment[$itemIndex]['inspection_history'] = $inspectionHistory;
@@ -166,27 +166,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-pageHeader(__('page.inspection'));
+pageHeader(t('page.inspection'));
 if ($message !== ''): ?><div class="alert alert-error"><?= e($message); ?></div><?php endif; ?>
 <section class="card">
-    <h2><?= e($item['name'] ?? 'Gerät'); ?></h2>
-    <p>Die nächste geplante Prüfung wird aus dem tatsächlichen Prüfungsdatum und dem Prüfungsintervall berechnet.</p>
+    <h2><?= e($item['name'] ?? t('equipment.fallback_name')); ?></h2>
+    <p><?= e(t('inspection.intro')); ?></p>
     <form method="post" class="stacked-form" enctype="multipart/form-data">
         <input type="hidden" name="id" value="<?= (int) $id; ?>" />
-        <label>Durchgeführte Prüfung<input type="date" name="last_inspection_date" value="<?= e($lastInspectionDate); ?>" required /></label>
-        <label>Prüfungsintervall für zukünftige Prüfungen (Monate)<input type="number" name="inspection_interval_months" min="1" value="<?= $inspectionIntervalMonths; ?>" required /></label>
-        <p class="form-hint">Anschaffungsdatum: <?= e($item['purchase_date'] ?? 'Nicht hinterlegt'); ?></p>
+        <label><?= e(t('inspection.performed')); ?><input type="date" name="last_inspection_date" value="<?= e($lastInspectionDate); ?>" required /></label>
+        <label><?= e(t('inspection.interval_future')); ?><input type="number" name="inspection_interval_months" min="1" value="<?= $inspectionIntervalMonths; ?>" required /></label>
+        <p class="form-hint"><?= e(t('inspection.purchase_date_hint', ['date' => $item['purchase_date'] ?? t('common.not_set')])); ?></p>
         <fieldset>
-            <legend>Dokumente zur Prüfung</legend>
+            <legend><?= e(t('inspection.documents_legend')); ?></legend>
             <div id="document-upload-list">
                 <div class="document-upload-row">
                     <input type="file" name="documents[]" accept=".pdf,.jpg,.jpeg,.png,.webp,.txt" />
-                    <select name="document_category_ids[]"><option value="">Dokumentenkategorie wählen</option><?php foreach ($documentCategories as $category): ?><option value="<?= (int) ($category['id'] ?? 0); ?>" <?= (int) ($category['id'] ?? 0) === $selectedCategoryId ? 'selected' : ''; ?>><?= e($category['name'] ?? ''); ?></option><?php endforeach; ?></select>
+                    <select name="document_category_ids[]"><option value=""><?= e(t('inspection.choose_category')); ?></option><?php foreach ($documentCategories as $category): ?><option value="<?= (int) ($category['id'] ?? 0); ?>" <?= (int) ($category['id'] ?? 0) === $selectedCategoryId ? 'selected' : ''; ?>><?= e($category['name'] ?? ''); ?></option><?php endforeach; ?></select>
                 </div>
             </div>
-            <button type="button" class="button-muted" id="add-document">Weiteres Dokument</button>
+            <button type="button" class="button-muted" id="add-document"><?= e(t('inspection.add_document')); ?></button>
         </fieldset>
-        <div class="button-row"><button type="submit">Prüfung speichern</button><a class="button-link" href="/equipment_list.php">Abbrechen</a></div>
+        <div class="button-row"><button type="submit"><?= e(t('inspection.save')); ?></button><a class="button-link" href="/equipment_list.php"><?= e(t('common.cancel')); ?></a></div>
     </form>
 </section>
 <script>

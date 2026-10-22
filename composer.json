@@ -17,6 +17,7 @@
   },
   "scripts": {
     "check": "php scripts/checks.php",
+    "translations:check": "php scripts/translations.php check",
     "lint": "find src scripts public -name '*.php' -print0 | xargs -0 -n1 php -l"
   }
 }

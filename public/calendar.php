@@ -16,15 +16,14 @@ if (!Auth::isAdmin()) {
 $year = filter_input(INPUT_GET, 'year', FILTER_VALIDATE_INT) ?: (int) date('Y');
 $year = max(2000, min(2100, $year));
 $documents = Storage::readEquipmentDocuments();
-$months = [
-    1 => 'Januar', 2 => 'Februar', 3 => 'März', 4 => 'April',
-    5 => 'Mai', 6 => 'Juni', 7 => 'Juli', 8 => 'August',
-    9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Dezember',
-];
+$months = [];
+for ($monthNumber = 1; $monthNumber <= 12; $monthNumber++) {
+    $months[$monthNumber] = t('month.' . $monthNumber);
+}
 $eventsByDate = [];
 
 foreach ($equipment as $item) {
-    $name = trim((string) ($item['name'] ?? 'Ohne Bezeichnung'));
+    $name = trim((string) ($item['name'] ?? t('calendar.unnamed')));
     $retiredAt = EquipmentTimeline::validDate($item['retired_at'] ?? '');
     $isRetiredEquipment = ($item['status'] ?? 'active') === 'retired';
     foreach (EquipmentTimeline::entries($item, $documents) as $entry) {
@@ -38,7 +37,7 @@ foreach ($equipment as $item) {
         $age = EquipmentTimeline::ageAtDate((string) ($item['purchase_date'] ?? ''), $date);
         $label = $entry['label'] . ' ' . $name;
         if ($age !== null) {
-            $label .= ' · Alter: ' . $age . ' ' . ($age === 1 ? 'Jahr' : 'Jahre');
+            $label .= ' · ' . t($age === 1 ? 'calendar.age.one' : 'calendar.age.other', ['age' => $age]);
         }
         $event = [
             'label' => $label,
@@ -47,35 +46,35 @@ foreach ($equipment as $item) {
             'retired' => $isRetiredEquipment,
             'title' => $age === null
                 ? $label
-                : $label . ' (berechnet aus Anschaffungsdatum und Termindatum)',
+                : t('calendar.age_hint', ['label' => $label]),
         ];
         $eventsByDate[$date][] = $event;
     }
 }
 
-pageHeader(__('page.calendar'));
+pageHeader(t('page.calendar'));
 ?>
 <section class="calendar-shell">
     <div class="calendar-toolbar">
         <div>
-            <p class="eyebrow">Geräteplanung</p>
+            <p class="eyebrow"><?= e(t('calendar.eyebrow')); ?></p>
             <h2><?= e((string) $year); ?></h2>
         </div>
-        <label class="checkbox-field"><input type="checkbox" id="hide-retired" <?= Auth::preference('hide_retired_equipment') ? 'checked' : ''; ?> /> <?= e(__('equipment.hide_retired')); ?></label>
+    <label class="checkbox-field"><input type="checkbox" id="hide-retired" <?= Auth::preference('hide_retired_equipment') ? 'checked' : ''; ?> /> <?= e(t('common.hide_archived')); ?></label>
         <div class="year-switcher">
-            <a href="?year=<?= $year - 1; ?>" aria-label="Vorheriges Jahr">‹</a>
+            <a href="?year=<?= $year - 1; ?>" aria-label="<?= e(t('calendar.previous_year')); ?>">‹</a>
             <strong><?= e((string) $year); ?></strong>
-            <a href="?year=<?= $year + 1; ?>" aria-label="Nächstes Jahr">›</a>
+            <a href="?year=<?= $year + 1; ?>" aria-label="<?= e(t('calendar.next_year')); ?>">›</a>
         </div>
     </div>
 
-    <div class="calendar-legend" aria-label="Terminarten">
-        <span><i class="legend-dot purchase"></i>Anschaffung</span>
-        <span><i class="legend-dot inspection"></i>Tatsächliche Prüfung</span>
-        <span><i class="legend-dot inspection-planned"></i>Nächste geplante Prüfung</span>
-        <span><i class="legend-dot inspection-history"></i>Prüfungshistorie</span>
-        <span><i class="legend-dot manufacturer"></i>Herstellerprüfung</span>
-        <span><i class="legend-dot retired"></i>Stilllegung</span>
+    <div class="calendar-legend" aria-label="<?= e(t('calendar.legend')); ?>">
+        <span><i class="legend-dot purchase"></i><?= e(t('calendar.legend.purchase')); ?></span>
+        <span><i class="legend-dot inspection"></i><?= e(t('calendar.legend.inspection')); ?></span>
+        <span><i class="legend-dot inspection-planned"></i><?= e(t('calendar.legend.inspection_planned')); ?></span>
+        <span><i class="legend-dot inspection-history"></i><?= e(t('calendar.legend.inspection_history')); ?></span>
+        <span><i class="legend-dot manufacturer"></i><?= e(t('calendar.legend.manufacturer')); ?></span>
+        <span><i class="legend-dot retired"></i><?= e(t('calendar.legend.retired')); ?></span>
     </div>
 
     <div class="calendar-grid">

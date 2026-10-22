@@ -4,7 +4,7 @@ namespace Glider;
 
 class AuditLog
 {
-    private const MASKED_VALUE = '[geschuetzt]';
+    public const MASKED_VALUE = '[geschuetzt]';
 
     public static function recordEvent(string $eventType, string $domain, string $action, ?int $entityId, string $entityLabel): void
     {
@@ -72,11 +72,11 @@ class AuditLog
         foreach (Storage::readUsers() as $user) {
             if ((int) ($user['id'] ?? 0) === $userId) {
                 $name = trim((string) (($user['first_name'] ?? '') . ' ' . ($user['last_name'] ?? '')));
-                return ['id' => $userId, 'name' => $name !== '' ? $name : 'Unbekannter Benutzer'];
+                return ['id' => $userId, 'name' => $name !== '' ? $name : I18n::t('storage.unknown_user')];
             }
         }
 
-        return ['id' => $userId, 'name' => 'Entfernter Benutzer'];
+        return ['id' => $userId, 'name' => I18n::t('audit.removed_user')];
     }
 
     private static function changes(array $before, array $after): array
@@ -100,7 +100,7 @@ class AuditLog
             return;
         }
 
-        $changes[$path !== '' ? $path : 'Wert'] = [
+        $changes[$path !== '' ? $path : I18n::t('audit.value_field')] = [
             'before' => self::isSensitivePath($path) ? self::MASKED_VALUE : $before,
             'after' => self::isSensitivePath($path) ? self::MASKED_VALUE : $after,
         ];

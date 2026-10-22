@@ -3,6 +3,7 @@
 require __DIR__ . '/../src/Storage.php';
 require __DIR__ . '/../src/NotificationService.php';
 
+use Glider\I18n;
 use Glider\NotificationService;
 use Glider\Storage;
 
@@ -30,10 +31,11 @@ foreach ($equipment as $item) {
     if (!$user || !filter_var($user['email'] ?? '', FILTER_VALIDATE_EMAIL)) {
         continue;
     }
-    $result = $service->sendInspectionReminder($user['email'], (string) ($item['name'] ?? 'Gerät'), $dueDate);
+    $locale = I18n::forUser($user);
+    $result = $service->sendInspectionReminder($user['email'], (string) ($item['name'] ?? I18n::t('equipment.fallback_name', [], $locale)), $dueDate, $locale);
     if ($result['success']) {
         $sent++;
     }
-    echo ($result['success'] ? 'OK: ' : 'FEHLER: ') . ($item['name'] ?? 'Gerät') . ' -> ' . $result['message'] . PHP_EOL;
+    echo t($result['success'] ? 'reminders.ok' : 'reminders.error') . ': ' . ($item['name'] ?? t('equipment.fallback_name')) . ' -> ' . $result['message'] . PHP_EOL;
 }
-echo "Versendet: {$sent}" . PHP_EOL;
+echo t('reminders.sent_total', ['count' => $sent]) . PHP_EOL;

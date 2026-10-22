@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../src/Storage.php';
 require_once __DIR__ . '/../src/I18n.php';
+require_once __DIR__ . '/../src/helpers.php';
 require_once __DIR__ . '/../src/Auth.php';
 
 use Glider\Auth;
@@ -74,7 +75,7 @@ function pageHeader(string $title): void
     </aside>
     <main class="container">
         <div class="page-heading">
-            <p class="eyebrow">Verwaltung</p>
+            <p class="eyebrow"><?= e(t('layout.eyebrow')); ?></p>
             <h1><?= e($title); ?></h1>
         </div>
     <?php
@@ -98,7 +99,7 @@ function emojiPicker(array $groups, string $selected, string $fieldName = 'emoji
             <div class="emoji-popup-tabs" role="tablist">
                 <?php $first = true;
                 foreach ($groups as $groupName => $subgroups): ?>
-                    <button type="button" class="emoji-tab<?= $first ? ' active' : ''; ?>" data-emoji-tab="<?= e($groupName); ?>" role="tab"><?= e($groupName); ?></button>
+                    <button type="button" class="emoji-tab<?= $first ? ' active' : ''; ?>" data-emoji-tab="<?= e($groupName); ?>" role="tab"><?= e(emojiGroupLabel($groupName)); ?></button>
                     <?php $first = false;
                 endforeach; ?>
             </div>
@@ -125,6 +126,30 @@ function emojiPicker(array $groups, string $selected, string $fieldName = 'emoji
         </div>
     </div>
     <?php
+}
+
+/** Unicode emoji group names (e.g. "Smileys & Emotion") shown in the active language. */
+function emojiGroupLabel(string $groupName): string
+{
+    $key = 'emoji.group.' . trim((string) preg_replace('/[^a-z0-9]+/', '_', strtolower($groupName)), '_');
+    return I18n::has($key) ? t($key) : $groupName;
+}
+
+function equipmentStatusLabel(string $status): string
+{
+    $key = 'equipment_status.' . $status;
+    return I18n::has($key) ? t($key) : $status;
+}
+
+function accountStatusLabel(string $status): string
+{
+    $key = 'account_status.' . $status;
+    return t(I18n::has($key) ? $key : 'account_status.active');
+}
+
+function roleLabel(?string $role): string
+{
+    return t($role === 'admin' ? 'role.admin' : 'role.user');
 }
 
 function pageFooter(): void

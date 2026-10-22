@@ -188,6 +188,41 @@ body {
     display: none;
 }
 
+.language-switcher {
+    display: flex;
+    align-items: center;
+    gap: 0.15rem;
+    color: #7f9bb8;
+}
+
+.sidebar-footer .language-switcher a {
+    padding: 0.35rem 0.55rem;
+    font-size: 0.8rem;
+}
+
+.sidebar-footer .language-switcher a.active {
+    background: #1c4568;
+    color: white;
+}
+
+.login-card .language-switcher {
+    justify-content: flex-end;
+    margin-bottom: 0.5rem;
+    color: #8a97a8;
+}
+
+.login-card .language-switcher a {
+    padding: 0.2rem 0.4rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+    border-radius: 4px;
+}
+
+.login-card .language-switcher a.active {
+    text-decoration: underline;
+}
+
 .role-badge {
     background: #1c4568;
     color: #dfeaf7;

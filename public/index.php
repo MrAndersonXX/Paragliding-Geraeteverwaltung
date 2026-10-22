@@ -24,23 +24,23 @@ foreach ($equipment as $item) {
     }
 }
 ?>
-<?php pageHeader(__('page.overview')); ?>
+<?php pageHeader(t('page.overview')); ?>
         <section class="card page-intro">
-            <p class="eyebrow">Startseite</p>
+            <p class="eyebrow"><?= e(t('index.eyebrow')); ?></p>
             <h2><?= htmlspecialchars($appName); ?></h2>
-            <p>Verwalte Geräte, Prüfungen, Dokumentkategorien, Benachrichtigungen und Kalenderzugriff über die einzelnen Bereiche.</p>
+            <p><?= e(t('index.intro')); ?></p>
         </section>
         <section class="card stats-grid">
-            <div class="stat-box"><span>aktive Geräte</span><strong><?= $counts['active']; ?></strong></div>
-            <div class="stat-box"><span>Prüfung</span><strong><?= $counts['inspection']; ?></strong></div>
-            <div class="stat-box"><span>ausgemustert</span><strong><?= $counts['retired']; ?></strong></div>
+            <div class="stat-box"><span><?= e(t('index.stat_active')); ?></span><strong><?= $counts['active']; ?></strong></div>
+            <div class="stat-box"><span><?= e(t('index.stat_inspection')); ?></span><strong><?= $counts['inspection']; ?></strong></div>
+            <div class="stat-box"><span><?= e(t('index.stat_retired')); ?></span><strong><?= $counts['retired']; ?></strong></div>
         </section>
         <section class="card">
-            <h2>System</h2>
+            <h2><?= e(t('index.system')); ?></h2>
             <ul>
-                <li>Zeitzone: <?= htmlspecialchars($timezone); ?></li>
-                <li>SMTP: <?= !empty($settings['mail']['host']) ? 'konfiguriert' : 'nicht konfiguriert'; ?></li>
-                <li>Kalender: <?= !empty($settings['calendar']['url']) ? 'konfiguriert' : 'nicht konfiguriert'; ?></li>
+                <li><?= e(t('index.timezone', ['value' => $timezone])); ?></li>
+                <li><?= e(t('index.smtp', ['value' => t(!empty($settings['mail']['host']) ? 'common.configured' : 'common.not_configured_lower')])); ?></li>
+                <li><?= e(t('index.calendar', ['value' => t(!empty($settings['calendar']['url']) ? 'common.configured' : 'common.not_configured_lower')])); ?></li>
             </ul>
         </section>
 <?php pageFooter(); ?>

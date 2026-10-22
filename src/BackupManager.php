@@ -48,7 +48,7 @@ class BackupManager
 
         $zip = new \ZipArchive();
         if ($zip->open($path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
-            throw new \RuntimeException('ZIP-Archiv konnte nicht erstellt werden.');
+            throw new \RuntimeException(I18n::t('backup.zip_create_failed'));
         }
 
         $zip->addFromString('manifest.json', json_encode([
@@ -98,14 +98,14 @@ class BackupManager
     {
         $zip = new \ZipArchive();
         if ($zip->open($uploadedZipPath) !== true) {
-            return ['success' => false, 'message' => 'Die Datei ist kein gültiges ZIP-Archiv.'];
+            return ['success' => false, 'message' => I18n::t('backup.invalid_zip')];
         }
 
         $manifestRaw = $zip->getFromName('manifest.json');
         $manifest = $manifestRaw !== false ? json_decode($manifestRaw, true) : null;
         if (!is_array($manifest) || ($manifest['app'] ?? '') !== self::MANIFEST_APP) {
             $zip->close();
-            return ['success' => false, 'message' => 'Das Archiv stammt nicht aus einer Sicherung dieser Anwendung.'];
+            return ['success' => false, 'message' => I18n::t('backup.foreign_archive')];
         }
 
         $safetyBackupPath = self::backupsDir() . '/pre-import-' . gmdate('Ymd-His') . '.zip';
@@ -133,11 +133,11 @@ class BackupManager
 
         $zip->close();
 
-        AuditLog::recordEvent('technical', 'backup', 'imported', null, 'Datensicherung wiederhergestellt');
+        AuditLog::recordEvent('technical', 'backup', 'imported', null, I18n::t('backup.restored_label'));
 
         return [
             'success' => true,
-            'message' => 'Die Sicherung wurde eingespielt. Eine Kopie des vorherigen Standes liegt unter storage/app/backups/. Bitte melde dich erneut an.',
+            'message' => I18n::t('backup.restore_success'),
         ];
     }
 

@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $exists = array_filter($types, static fn ($type) => (int) ($type['id'] ?? 0) !== $id && strcasecmp((string) ($type['name'] ?? ''), $name) === 0);
     if ($action === 'delete') {
         if (($usage[$oldName] ?? 0) > 0) {
-            $message = 'Der Gerätetyp kann nicht gelöscht werden, solange er Geräten zugeordnet ist.';
+            $message = t('equipment_types.in_use');
         } else {
             $types = array_values(array_filter($types, static fn ($type) => (int) ($type['id'] ?? 0) !== $id));
             Storage::saveEquipmentTypes($types);
@@ -48,9 +48,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
     } elseif ($name === '') {
-        $message = 'Bitte einen Gerätetyp eingeben.';
+        $message = t('equipment_types.name_required');
     } elseif ($exists) {
-        $message = 'Dieser Gerätetyp existiert bereits.';
+        $message = t('equipment_types.exists');
     } elseif ($action === 'edit') {
         foreach ($types as $index => $type) {
             if ((int) ($type['id'] ?? 0) === $id) {
@@ -77,9 +77,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-pageHeader(__('page.equipment_types'));
-if (isset($_GET['saved'])): ?><div class="alert">Gerätetyp wurde gespeichert.</div><?php endif; ?>
+pageHeader(t('page.equipment_types'));
+if (isset($_GET['saved'])): ?><div class="alert"><?= e(t('equipment_types.saved')); ?></div><?php endif; ?>
 <?php if ($message !== ''): ?><div class="alert alert-error"><?= e($message); ?></div><?php endif; ?>
-<section class="card edit-surface"><div class="edit-header"><div><p class="eyebrow">Stammdaten</p><h2><?= $editType ? 'Gerätetyp editieren' : 'Gerätetyp erweitern'; ?></h2></div><?php if ($editType): ?><a class="button-link button-secondary" href="/equipment_types.php">Abbrechen</a><?php endif; ?></div><form method="post" class="inline-form"><input type="hidden" name="action" value="<?= $editType ? 'edit' : 'create'; ?>" /><input type="hidden" name="id" value="<?= (int) ($editType['id'] ?? 0); ?>" /><label class="compact-field">Bezeichnung<input type="text" name="type_name" value="<?= e($editType['name'] ?? ''); ?>" placeholder="z. B. Tandemschirm" required /></label><button type="submit"><?= $editType ? 'Gerätetyp speichern' : 'Gerätetyp anlegen'; ?></button></form></section>
-<section class="card"><h2>Verfügbare Gerätetypen</h2><div class="table-wrap"><table id="equipment-types-table" data-sortable><thead><tr><th><button type="button" class="sort-button" data-sort="0" data-direction="asc">Gerätetyp</button></th><th><button type="button" class="sort-button" data-sort="1" data-sort-type="number">Verwendung bei Geräten</button></th><th>Aktionen</th></tr></thead><tbody><?php foreach ($types as $type): ?><?php $typeName = (string) ($type['name'] ?? ''); ?><tr><td><?= e($typeName); ?></td><td><?= (int) ($usage[$typeName] ?? 0); ?></td><td class="actions"><a class="button-link" href="/equipment_types.php?edit=<?= (int) ($type['id'] ?? 0); ?>">Bearbeiten</a><form method="post" class="action-form"><input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value="<?= (int) ($type['id'] ?? 0); ?>" /><button type="submit" class="button-muted" <?= (($usage[$typeName] ?? 0) > 0) ? 'disabled title="Noch verwendeter Gerätetyp"' : ''; ?>>Löschen</button></form></td></tr><?php endforeach; ?></tbody></table></div></section>
+<section class="card edit-surface">
+    <div class="edit-header"><div><p class="eyebrow"><?= e(t('equipment_types.eyebrow')); ?></p><h2><?= e(t($editType ? 'equipment_types.edit_title' : 'equipment_types.extend_title')); ?></h2></div><?php if ($editType): ?><a class="button-link button-secondary" href="/equipment_types.php"><?= e(t('common.cancel')); ?></a><?php endif; ?></div>
+    <form method="post" class="inline-form"><input type="hidden" name="action" value="<?= $editType ? 'edit' : 'create'; ?>" /><input type="hidden" name="id" value="<?= (int) ($editType['id'] ?? 0); ?>" /><label class="compact-field"><?= e(t('equipment_types.label')); ?><input type="text" name="type_name" value="<?= e($editType['name'] ?? ''); ?>" placeholder="<?= e(t('equipment_types.placeholder')); ?>" required /></label><button type="submit"><?= e(t($editType ? 'equipment_types.save' : 'equipment_types.create')); ?></button></form>
+</section>
+<section class="card">
+    <h2><?= e(t('equipment_types.available')); ?></h2>
+    <div class="table-wrap"><table id="equipment-types-table" data-sortable><thead><tr><th><button type="button" class="sort-button" data-sort="0" data-direction="asc"><?= e(t('equipment.field.type')); ?></button></th><th><button type="button" class="sort-button" data-sort="1" data-sort-type="number"><?= e(t('equipment_types.col_usage')); ?></button></th><th><?= e(t('common.actions')); ?></th></tr></thead><tbody><?php foreach ($types as $type): ?><?php $typeName = (string) ($type['name'] ?? ''); ?><tr><td><?= e($typeName); ?></td><td><?= (int) ($usage[$typeName] ?? 0); ?></td><td class="actions"><a class="button-link" href="/equipment_types.php?edit=<?= (int) ($type['id'] ?? 0); ?>"><?= e(t('common.edit')); ?></a><form method="post" class="action-form"><input type="hidden" name="action" value="delete" /><input type="hidden" name="id" value="<?= (int) ($type['id'] ?? 0); ?>" /><button type="submit" class="button-muted" <?= (($usage[$typeName] ?? 0) > 0) ? 'disabled title="' . e(t('equipment_types.still_used')) . '"' : ''; ?>><?= e(t('common.delete')); ?></button></form></td></tr><?php endforeach; ?></tbody></table></div>
+</section>
 <?php pageFooter();

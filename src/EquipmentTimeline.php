@@ -5,12 +5,14 @@ namespace Glider;
 class EquipmentTimeline
 {
     private const DATE_FIELDS = [
-        'purchase_date' => ['label' => 'Anschaffung', 'type' => 'purchase'],
-        'last_inspection_date' => ['label' => 'Tatsächliche Prüfung', 'type' => 'inspection'],
-        'next_inspection_date' => ['label' => 'Nächste geplante Prüfung', 'type' => 'inspection-planned'],
-        'manufacturer_check_date' => ['label' => 'Herstellerprüfung', 'type' => 'manufacturer'],
-        'retired_at' => ['label' => 'Archivierung', 'type' => 'retired'],
+        'purchase_date' => ['label' => 'timeline.purchase', 'type' => 'purchase'],
+        'last_inspection_date' => ['label' => 'timeline.inspection', 'type' => 'inspection'],
+        'next_inspection_date' => ['label' => 'timeline.inspection_planned', 'type' => 'inspection-planned'],
+        'manufacturer_check_date' => ['label' => 'timeline.manufacturer', 'type' => 'manufacturer'],
+        'retired_at' => ['label' => 'timeline.retired', 'type' => 'retired'],
     ];
+    // Label older records store for plain inspections; shown in the active language instead.
+    private const LEGACY_HISTORY_LABEL = 'Prüfung';
 
     public static function entries(array $equipment, array $documents = []): array
     {
@@ -22,7 +24,7 @@ class EquipmentTimeline
             }
             $entries[] = [
                 'date' => $date,
-                'label' => $definition['label'],
+                'label' => I18n::t($definition['label']),
                 'type' => $definition['type'],
                 'historical' => false,
             ];
@@ -35,7 +37,7 @@ class EquipmentTimeline
             }
             $date = self::validDate($document['inspection_date'] ?? '');
             if ($date !== null) {
-                $history[] = ['date' => $date, 'label' => 'Prüfung'];
+                $history[] = ['date' => $date, 'label' => ''];
             }
         }
 
@@ -45,14 +47,16 @@ class EquipmentTimeline
             if ($date === null) {
                 continue;
             }
-            $key = $date . '|' . trim((string) ($inspection['label'] ?? 'Prüfung'));
+            $label = trim((string) ($inspection['label'] ?? ''));
+            $label = $label === self::LEGACY_HISTORY_LABEL ? '' : $label;
+            $key = $date . '|' . $label;
             if (isset($seenHistory[$key])) {
                 continue;
             }
             $seenHistory[$key] = true;
             $entries[] = [
                 'date' => $date,
-                'label' => trim((string) ($inspection['label'] ?? 'Prüfung')) ?: 'Prüfung',
+                'label' => $label !== '' ? $label : I18n::t('timeline.inspection_history'),
                 'type' => 'inspection-history',
                 'historical' => true,
             ];

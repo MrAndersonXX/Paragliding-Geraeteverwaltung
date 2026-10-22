@@ -52,7 +52,7 @@ class NotificationService
 
         try {
             $this->writeCommand($socket, 'QUIT');
-            return ['success' => true, 'message' => 'SMTP-Verbindung und Zugangsdaten sind gültig.'];
+            return ['success' => true, 'message' => I18n::t('mail.smtp_ok')];
         } finally {
             fclose($socket);
         }
@@ -61,12 +61,12 @@ class NotificationService
     public function sendTestEmail(string $to): array
     {
         if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
-            return ['success' => false, 'message' => 'Bitte eine gültige Empfängeradresse eintragen.'];
+            return ['success' => false, 'message' => I18n::t('mail.test_recipient_invalid')];
         }
 
         $from = trim((string) ($this->mailConfig['from_address'] ?? ''));
         if (!filter_var($from, FILTER_VALIDATE_EMAIL)) {
-            return ['success' => false, 'message' => 'Für den Versand muss eine gültige Absenderadresse eingetragen sein.'];
+            return ['success' => false, 'message' => I18n::t('mail.sender_required')];
         }
 
         [$socket, $error] = $this->openAuthenticatedSocket();
@@ -77,32 +77,32 @@ class NotificationService
         try {
             $this->writeCommand($socket, 'MAIL FROM:<' . $from . '>');
             if (!$this->isResponse($this->readResponse($socket), 250)) {
-                return ['success' => false, 'message' => 'SMTP hat die Absenderadresse abgelehnt.'];
+                return ['success' => false, 'message' => I18n::t('mail.sender_rejected')];
             }
             $this->writeCommand($socket, 'RCPT TO:<' . $to . '>');
             if (!$this->isResponse($this->readResponse($socket), 250, 251)) {
-                return ['success' => false, 'message' => 'SMTP hat die Empfängeradresse abgelehnt.'];
+                return ['success' => false, 'message' => I18n::t('mail.recipient_rejected')];
             }
             $this->writeCommand($socket, 'DATA');
             if (!$this->isResponse($this->readResponse($socket), 354)) {
-                return ['success' => false, 'message' => 'SMTP hat den Nachrichtenversand abgelehnt.'];
+                return ['success' => false, 'message' => I18n::t('mail.data_rejected')];
             }
 
             $fromName = (string) ($this->mailConfig['from_name'] ?? 'Glider Equipment Tracker');
-            $body = "Dies ist eine Test-E-Mail des Glider Equipment Trackers.\r\n\r\nDer SMTP-Versand funktioniert.";
+            $body = $this->text('mail.test_body');
             $headers = 'From: ' . $fromName . ' <' . $from . ">\r\n" .
                 'To: ' . $to . "\r\n" .
-                'Subject: SMTP-Test Glider Equipment Tracker' . "\r\n" .
+                'Subject: ' . I18n::t('mail.test_subject') . "\r\n" .
                 'MIME-Version: 1.0' . "\r\n" .
                 'Content-Type: text/plain; charset=UTF-8' . "\r\n\r\n";
             $body = preg_replace('/^\./m', '..', $headers . $body) . "\r\n.\r\n";
             fwrite($socket, $body);
             if (!$this->isResponse($this->readResponse($socket), 250)) {
-                return ['success' => false, 'message' => 'SMTP hat die Test-E-Mail nicht angenommen.'];
+                return ['success' => false, 'message' => I18n::t('mail.test_rejected')];
             }
 
             $this->writeCommand($socket, 'QUIT');
-            return ['success' => true, 'message' => 'Test-E-Mail wurde erfolgreich versendet.'];
+            return ['success' => true, 'message' => I18n::t('mail.test_sent')];
         } finally {
             fclose($socket);
         }
@@ -111,7 +111,7 @@ class NotificationService
     public function sendVerificationCode(string $to, string $code): array
     {
         if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
-            return ['success' => false, 'message' => 'Ungültige Empfängeradresse.'];
+            return ['success' => false, 'message' => I18n::t('mail.invalid_recipient')];
         }
         [$socket, $error] = $this->openAuthenticatedSocket();
         if ($socket === false) {
@@ -120,27 +120,27 @@ class NotificationService
         try {
             $from = (string) ($this->mailConfig['from_address'] ?? '');
             $fromName = (string) ($this->mailConfig['from_name'] ?? 'Glider Equipment Tracker');
-            $subject = 'Bestätigungscode für E-Mail-Änderung';
-            $message = "Hallo,\r\n\r\nfür die Änderung deiner E-Mail-Adresse im Glider Equipment Tracker lautet dein Bestätigungscode:\r\n\r\n{$code}\r\n\r\nDer Code ist 15 Minuten gültig. Falls du diese Änderung nicht angefordert hast, ignoriere diese Nachricht.";
+            $subject = I18n::t('mail.email_change_subject');
+            $message = $this->text('mail.email_change_body', ['code' => $code]);
             $this->writeCommand($socket, 'MAIL FROM:<' . $from . '>');
             if (!$this->isResponse($this->readResponse($socket), 250)) {
-                return ['success' => false, 'message' => 'SMTP hat die Absenderadresse abgelehnt.'];
+                return ['success' => false, 'message' => I18n::t('mail.sender_rejected')];
             }
             $this->writeCommand($socket, 'RCPT TO:<' . $to . '>');
             if (!$this->isResponse($this->readResponse($socket), 250, 251)) {
-                return ['success' => false, 'message' => 'SMTP hat die Empfängeradresse abgelehnt.'];
+                return ['success' => false, 'message' => I18n::t('mail.recipient_rejected')];
             }
             $this->writeCommand($socket, 'DATA');
             if (!$this->isResponse($this->readResponse($socket), 354)) {
-                return ['success' => false, 'message' => 'SMTP hat den Nachrichtenversand abgelehnt.'];
+                return ['success' => false, 'message' => I18n::t('mail.data_rejected')];
             }
             $headers = 'From: ' . $fromName . ' <' . $from . ">\r\nTo: {$to}\r\nSubject: {$subject}\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n";
             fwrite($socket, preg_replace('/^\./m', '..', $headers . $message) . "\r\n.\r\n");
             if (!$this->isResponse($this->readResponse($socket), 250)) {
-                return ['success' => false, 'message' => 'SMTP hat den Bestätigungscode nicht angenommen.'];
+                return ['success' => false, 'message' => I18n::t('mail.code_rejected')];
             }
             $this->writeCommand($socket, 'QUIT');
-            return ['success' => true, 'message' => 'Bestätigungscode wurde versendet.'];
+            return ['success' => true, 'message' => I18n::t('mail.code_sent')];
         } finally {
             fclose($socket);
         }
@@ -150,34 +150,34 @@ class NotificationService
     {
         return $this->sendMessage(
             $to,
-            'Bestätigungscode für deine Registrierung',
-            "Hallo,\r\n\r\nfür deine Registrierung im Glider Equipment Tracker lautet dein Bestätigungscode:\r\n\r\n{$code}\r\n\r\nDer Code ist 15 Minuten gültig. Falls du dich nicht registriert hast, ignoriere diese Nachricht."
+            I18n::t('mail.registration_subject'),
+            $this->text('mail.registration_body', ['code' => $code])
         );
     }
 
-    public function sendNewRegistrationNotification(string $to, string $name, string $email): array
+    public function sendNewRegistrationNotification(string $to, string $name, string $email, ?string $locale = null): array
     {
         return $this->sendMessage(
             $to,
-            'Neue Benutzerregistrierung wartet auf Freigabe',
-            "Der Benutzer {$name} ({$email}) hat seine E-Mail-Adresse bestätigt und wartet auf die Freigabe.\r\n\r\nBitte öffne die Benutzerverwaltung im Glider Equipment Tracker, um die Berechtigung zuzuweisen."
+            I18n::t('mail.new_registration_subject', [], $locale),
+            $this->text('mail.new_registration_body', ['name' => $name, 'email' => $email], $locale)
         );
     }
 
-    public function sendAccountApprovedNotification(string $to, string $name, string $role): array
+    public function sendAccountApprovedNotification(string $to, string $name, string $role, ?string $locale = null): array
     {
-        $roleLabel = $role === 'admin' ? 'Administrator' : 'Benutzer';
+        $roleLabel = I18n::t($role === 'admin' ? 'role.admin' : 'role.user', [], $locale);
         return $this->sendMessage(
             $to,
-            'Dein Benutzerkonto wurde freigegeben',
-            "Hallo {$name},\r\n\r\ndein Benutzerkonto im Glider Equipment Tracker wurde als {$roleLabel} freigegeben. Du kannst dich jetzt mit deiner E-Mail-Adresse und deinem Passwort anmelden."
+            I18n::t('mail.approved_subject', [], $locale),
+            $this->text('mail.approved_body', ['name' => $name, 'role' => $roleLabel], $locale)
         );
     }
 
-    public function sendInspectionReminder(string $to, string $equipmentName, string $dueDate): array
+    public function sendInspectionReminder(string $to, string $equipmentName, string $dueDate, ?string $locale = null): array
     {
         if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
-            return ['success' => false, 'message' => 'Ungültige Empfängeradresse.'];
+            return ['success' => false, 'message' => I18n::t('mail.invalid_recipient')];
         }
         [$socket, $error] = $this->openAuthenticatedSocket();
         if ($socket === false) {
@@ -186,27 +186,28 @@ class NotificationService
         try {
             $from = (string) ($this->mailConfig['from_address'] ?? '');
             $fromName = (string) ($this->mailConfig['from_name'] ?? 'Glider Equipment Tracker');
-            $subject = 'Prüfung fällig: ' . $equipmentName;
-            $message = "Für das Gerät \"{$equipmentName}\" ist am {$dueDate} eine Prüfung fällig.\r\n\r\nBitte die Prüfung im Glider Equipment Tracker eintragen.";
+            $subject = I18n::t('mail.reminder_subject', ['equipment' => $equipmentName], $locale);
+            $formattedDate = ($date = \DateTimeImmutable::createFromFormat('!Y-m-d', $dueDate)) ? $date->format(I18n::t('format.date', [], $locale)) : $dueDate;
+            $message = $this->text('mail.reminder_body', ['equipment' => $equipmentName, 'date' => $formattedDate], $locale);
             $this->writeCommand($socket, 'MAIL FROM:<' . $from . '>');
             if (!$this->isResponse($this->readResponse($socket), 250)) {
-                return ['success' => false, 'message' => 'SMTP hat die Absenderadresse abgelehnt.'];
+                return ['success' => false, 'message' => I18n::t('mail.sender_rejected')];
             }
             $this->writeCommand($socket, 'RCPT TO:<' . $to . '>');
             if (!$this->isResponse($this->readResponse($socket), 250, 251)) {
-                return ['success' => false, 'message' => 'SMTP hat die Empfängeradresse abgelehnt.'];
+                return ['success' => false, 'message' => I18n::t('mail.recipient_rejected')];
             }
             $this->writeCommand($socket, 'DATA');
             if (!$this->isResponse($this->readResponse($socket), 354)) {
-                return ['success' => false, 'message' => 'SMTP hat den Nachrichtenversand abgelehnt.'];
+                return ['success' => false, 'message' => I18n::t('mail.data_rejected')];
             }
             $headers = 'From: ' . $fromName . ' <' . $from . ">\r\nTo: {$to}\r\nSubject: {$subject}\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n";
             fwrite($socket, preg_replace('/^\./m', '..', $headers . $message) . "\r\n.\r\n");
             if (!$this->isResponse($this->readResponse($socket), 250)) {
-                return ['success' => false, 'message' => 'SMTP hat die Erinnerungsmail nicht angenommen.'];
+                return ['success' => false, 'message' => I18n::t('mail.reminder_rejected')];
             }
             $this->writeCommand($socket, 'QUIT');
-            return ['success' => true, 'message' => 'Erinnerungsmail versendet.'];
+            return ['success' => true, 'message' => I18n::t('mail.reminder_sent')];
         } finally {
             fclose($socket);
         }
@@ -215,7 +216,7 @@ class NotificationService
     private function sendMessage(string $to, string $subject, string $message): array
     {
         if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
-            return ['success' => false, 'message' => 'Ungültige Empfängeradresse.'];
+            return ['success' => false, 'message' => I18n::t('mail.invalid_recipient')];
         }
         [$socket, $error] = $this->openAuthenticatedSocket();
         if ($socket === false) {
@@ -225,26 +226,32 @@ class NotificationService
             $from = (string) ($this->mailConfig['from_address'] ?? '');
             $this->writeCommand($socket, 'MAIL FROM:<' . $from . '>');
             if (!$this->isResponse($this->readResponse($socket), 250)) {
-                return ['success' => false, 'message' => 'SMTP hat die Absenderadresse abgelehnt.'];
+                return ['success' => false, 'message' => I18n::t('mail.sender_rejected')];
             }
             $this->writeCommand($socket, 'RCPT TO:<' . $to . '>');
             if (!$this->isResponse($this->readResponse($socket), 250, 251)) {
-                return ['success' => false, 'message' => 'SMTP hat die Empfängeradresse abgelehnt.'];
+                return ['success' => false, 'message' => I18n::t('mail.recipient_rejected')];
             }
             $this->writeCommand($socket, 'DATA');
             if (!$this->isResponse($this->readResponse($socket), 354)) {
-                return ['success' => false, 'message' => 'SMTP hat den Nachrichtenversand abgelehnt.'];
+                return ['success' => false, 'message' => I18n::t('mail.data_rejected')];
             }
             $headers = $this->messageHeaders($from, $to, $subject);
             fwrite($socket, preg_replace('/^\./m', '..', $headers . $message) . "\r\n.\r\n");
             if (!$this->isResponse($this->readResponse($socket), 250)) {
-                return ['success' => false, 'message' => 'SMTP hat die Nachricht nicht angenommen.'];
+                return ['success' => false, 'message' => I18n::t('mail.message_rejected')];
             }
             $this->writeCommand($socket, 'QUIT');
-            return ['success' => true, 'message' => 'Nachricht wurde versendet.'];
+            return ['success' => true, 'message' => I18n::t('mail.message_sent')];
         } finally {
             fclose($socket);
         }
+    }
+
+    /** Translated mail text with the CRLF line endings SMTP expects. */
+    private function text(string $key, array $params = [], ?string $locale = null): string
+    {
+        return str_replace("\n", "\r\n", I18n::t($key, $params, $locale));
     }
 
     private function messageHeaders(string $from, string $to, string $subject): string
@@ -274,54 +281,54 @@ class NotificationService
         $password = (string) ($this->mailConfig['password'] ?? '');
 
         if ($host === '') {
-            return [false, 'SMTP-Host ist nicht eingetragen.'];
+            return [false, I18n::t('mail.smtp_host_missing')];
         }
 
         $socketHost = $encryption === 'ssl' ? 'ssl://' . $host : $host;
         $socket = @fsockopen($socketHost, $port, $errno, $error, 10);
         if ($socket === false) {
-            return [false, "SMTP-Verbindung fehlgeschlagen: {$error} ({$errno})."];
+            return [false, I18n::t('mail.smtp_connect_failed', ['error' => $error, 'code' => $errno])];
         }
         stream_set_timeout($socket, 10);
 
         $greeting = $this->readResponse($socket);
         if (!$this->isResponse($greeting, 220)) {
-            $message = $this->responseError('SMTP-Begrüßung', $greeting, $socket);
+            $message = $this->responseError(I18n::t('mail.smtp_greeting'), $greeting, $socket);
             fclose($socket);
             return [false, $message];
         }
         $this->writeCommand($socket, 'EHLO glider-tracker');
         if (!$this->isResponse($this->readResponse($socket), 250)) {
             fclose($socket);
-            return [false, 'SMTP-EHLO wurde abgelehnt.'];
+            return [false, I18n::t('mail.smtp_ehlo_rejected')];
         }
         if ($encryption === 'tls') {
             $this->writeCommand($socket, 'STARTTLS');
             if (!$this->isResponse($this->readResponse($socket), 220) || !stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
                 fclose($socket);
-                return [false, 'TLS konnte mit dem SMTP-Server nicht aktiviert werden.'];
+                return [false, I18n::t('mail.smtp_tls_failed')];
             }
             $this->writeCommand($socket, 'EHLO glider-tracker');
             if (!$this->isResponse($this->readResponse($socket), 250)) {
                 fclose($socket);
-                return [false, 'SMTP-EHLO nach TLS wurde abgelehnt.'];
+                return [false, I18n::t('mail.smtp_ehlo_tls_rejected')];
             }
         }
         if ($username !== '') {
             $this->writeCommand($socket, 'AUTH LOGIN');
             if (!$this->isResponse($this->readResponse($socket), 334)) {
                 fclose($socket);
-                return [false, 'SMTP-Authentifizierung wird nicht akzeptiert.'];
+                return [false, I18n::t('mail.smtp_auth_not_accepted')];
             }
             $this->writeCommand($socket, base64_encode($username));
             if (!$this->isResponse($this->readResponse($socket), 334)) {
                 fclose($socket);
-                return [false, 'SMTP-Benutzername wurde abgelehnt.'];
+                return [false, I18n::t('mail.smtp_username_rejected')];
             }
             $this->writeCommand($socket, base64_encode($password));
             if (!$this->isResponse($this->readResponse($socket), 235)) {
                 fclose($socket);
-                return [false, 'SMTP-Passwort wurde abgelehnt.'];
+                return [false, I18n::t('mail.smtp_password_rejected')];
             }
         }
         return [$socket, ''];
@@ -358,11 +365,11 @@ class NotificationService
     {
         $meta = stream_get_meta_data($socket);
         if (($meta['timed_out'] ?? false) || $response === '') {
-            return "{$step} fehlgeschlagen: keine Antwort innerhalb von 10 Sekunden. Prüfe Host, Port und Verschlüsselung (587/TLS oder 465/SSL).";
+            return I18n::t('mail.smtp_step_timeout', ['step' => $step]);
         }
 
         $line = trim(strtok($response, "\r\n"));
-        $line = preg_replace('/[^ -~]/', '', $line) ?: 'unbekannte Antwort';
-        return "{$step} fehlgeschlagen. SMTP-Server antwortete: " . substr($line, 0, 160);
+        $line = preg_replace('/[^ -~]/', '', $line) ?: I18n::t('mail.smtp_unknown_response');
+        return I18n::t('mail.smtp_step_failed', ['step' => $step, 'response' => substr($line, 0, 160)]);
     }
 }

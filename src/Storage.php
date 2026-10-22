@@ -4,6 +4,7 @@ namespace Glider;
 
 require_once __DIR__ . '/AuditLog.php';
 require_once __DIR__ . '/RegionalSettings.php';
+require_once __DIR__ . '/helpers.php';
 
 class Storage
 {
@@ -50,7 +51,7 @@ class Storage
 
     public static function saveEquipment(array $equipment): void
     {
-        self::saveCollection('equipment.json', $equipment, 'equipment', static fn (array $item): string => trim((string) ($item['name'] ?? '')) ?: 'Unbenanntes Gerät');
+        self::saveCollection('equipment.json', $equipment, 'equipment', static fn (array $item): string => trim((string) ($item['name'] ?? '')) ?: I18n::t('storage.unnamed_equipment'));
     }
 
     public static function readUsers(): array
@@ -62,7 +63,7 @@ class Storage
     {
         self::saveCollection('users.json', $users, 'user', static function (array $item): string {
             $name = trim((string) (($item['first_name'] ?? '') . ' ' . ($item['last_name'] ?? '')));
-            return $name !== '' ? $name : 'Unbenannter Benutzer';
+            return $name !== '' ? $name : I18n::t('storage.unnamed_user');
         });
     }
 
@@ -80,7 +81,7 @@ class Storage
 
     public static function saveDocumentCategories(array $categories): void
     {
-        self::saveCollection('document_categories.json', $categories, 'document_category', static fn (array $item): string => trim((string) ($item['name'] ?? '')) ?: 'Unbenannte Kategorie');
+        self::saveCollection('document_categories.json', $categories, 'document_category', static fn (array $item): string => trim((string) ($item['name'] ?? '')) ?: I18n::t('storage.unnamed_category'));
     }
 
     public static function readEquipmentDocuments(): array
@@ -90,7 +91,7 @@ class Storage
 
     public static function saveEquipmentDocuments(array $documents): void
     {
-        self::saveCollection('equipment_documents.json', $documents, 'document', static fn (array $item): string => trim((string) ($item['original_name'] ?? $item['name'] ?? '')) ?: 'Unbenanntes Dokument');
+        self::saveCollection('equipment_documents.json', $documents, 'document', static fn (array $item): string => trim((string) ($item['original_name'] ?? $item['name'] ?? '')) ?: I18n::t('storage.unnamed_document'));
     }
 
     public static function storeUploadedDocuments(int $equipmentId, array $uploadedDocuments, array $documentCategoryIds, ?string $inspectionDate = null): array
@@ -270,7 +271,7 @@ class Storage
 
     public static function saveEquipmentTypes(array $types): void
     {
-        self::saveCollection('equipment_types.json', $types, 'equipment_type', static fn (array $item): string => trim((string) ($item['name'] ?? '')) ?: 'Unbenannter Gerätetyp');
+        self::saveCollection('equipment_types.json', $types, 'equipment_type', static fn (array $item): string => trim((string) ($item['name'] ?? '')) ?: I18n::t('storage.unnamed_equipment_type'));
     }
 
     public static function readSettings(): array
@@ -309,7 +310,7 @@ class Storage
     {
         $previousSettings = self::readJson('settings.json', []);
         self::writeJson('settings.json', $settings);
-        AuditLog::record('business', 'settings', 'updated', null, 'Anwendungseinstellungen', $previousSettings, $settings);
+        AuditLog::record('business', 'settings', 'updated', null, I18n::t('storage.settings_label'), $previousSettings, $settings);
     }
 
     public static function readAuditLog(): array

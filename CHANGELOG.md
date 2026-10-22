@@ -44,6 +44,15 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 - Synology/Dockhand deployment now pulls GHCR images and persists mutable data in a visible `./data` folder, so the NAS project directory only needs `docker-compose.yml` and `data`.
+### Added
+- Vollständige Zweisprachigkeit (Deutsch/Englisch): alle Oberflächentexte, Meldungen, E-Mails und Konsolenausgaben stammen aus `lang/de.json` bzw. `lang/en.json`, je Sprache eine eigene Datei für die Bearbeitung durch Muttersprachler.
+- Sprachumschalter in der Seitenleiste und auf Anmelde-/Registrierungsseite; die Wahl wird pro Benutzer gespeichert und für E-Mails an diesen Benutzer verwendet.
+- Einstellbare Standardsprache (oder automatisch per Browsersprache) in den Einstellungen.
+- `scripts/translations.php` zum Prüfen der Sprachdateien sowie zum CSV-Export/-Import einzelner Sprachen.
+
+### Changed
+- Gerätestatus und Emoji-Kategorien werden übersetzt angezeigt statt als interne englische Werte.
+- Datums- und Zahlenformate folgen der gewählten Sprache.
 
 ## [0.7.0] - 2026-09-20
 

@@ -1,4 +1,21 @@
 services:
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Berlin
+      MARIADB_DATABASE: glider_tracker
+      MARIADB_USER: glider
+      MARIADB_PASSWORD: ${DB_PASSWORD:-glider}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-glider}
+    volumes:
+      - ./mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
   app:
     build:
       context: .
@@ -7,6 +24,14 @@ services:
     working_dir: /var/www/html
     environment:
       TZ: Europe/Berlin
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_DATABASE: glider_tracker
+      DB_USERNAME: glider
+      DB_PASSWORD: ${DB_PASSWORD:-glider}
+    depends_on:
+      db:
+        condition: service_healthy
     volumes:
       - ./public:/var/www/html/public
       - ./src:/var/www/html/src

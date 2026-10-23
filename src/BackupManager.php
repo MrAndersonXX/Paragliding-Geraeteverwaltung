@@ -58,9 +58,8 @@ class BackupManager
         ], JSON_PRETTY_PRINT));
 
         foreach (self::DATA_FILES as $file) {
-            $filePath = self::dataDir() . '/' . $file;
-            if (is_file($filePath)) {
-                $zip->addFile($filePath, 'data/' . $file);
+            if (Storage::exists($file)) {
+                $zip->addFromString('data/' . $file, json_encode(Storage::readJson($file), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
             }
         }
 
@@ -122,7 +121,10 @@ class BackupManager
             if (str_starts_with($entryName, 'data/')) {
                 $filename = basename($entryName);
                 if (in_array($filename, self::DATA_FILES, true)) {
-                    file_put_contents(self::dataDir() . '/' . $filename, $zip->getFromIndex($i));
+                    $decoded = json_decode((string) $zip->getFromIndex($i), true);
+                    if (is_array($decoded)) {
+                        Storage::writeJson($filename, $decoded);
+                    }
                 }
             } elseif (str_starts_with($entryName, 'uploads/')) {
                 file_put_contents(Storage::equipmentUploadDirectory() . '/' . basename($entryName), $zip->getFromIndex($i));

@@ -1,9 +1,30 @@
 # Synology / Dockhand deployment.
 #
 # Pulls pre-built app and nginx images from GitHub Container Registry. The NAS
-# only needs this Compose file and the ./data folder. All mutable application
-# data is stored below ./data and mounted into the app as /var/www/html/storage.
+# only needs this Compose file. Application data is stored in MariaDB
+# (/volume1/docker/glider-manager/mysql); uploads, images and backups live in
+# /volume1/docker/glider-manager/data (mounted as /var/www/html/storage).
+#
+# Required variables: DB_PASSWORD, DB_ROOT_PASSWORD.
+# Existing JSON files in data/data/*.json are imported once on first start.
 services:
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Berlin
+      MARIADB_DATABASE: glider_tracker
+      MARIADB_USER: glider
+      MARIADB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD fehlt}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD fehlt}
+    volumes:
+      - /volume1/docker/glider-manager/mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
   app:
     image: ghcr.io/mrandersonxx/paragliding-geraeteverwaltung-app:latest
     pull_policy: always
@@ -11,8 +32,16 @@ services:
     working_dir: /var/www/html
     environment:
       TZ: Europe/Berlin
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_DATABASE: glider_tracker
+      DB_USERNAME: glider
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD fehlt}
     volumes:
-      - ./data:/var/www/html/storage
+      - /volume1/docker/glider-manager/data:/var/www/html/storage
+    depends_on:
+      db:
+        condition: service_healthy
 
   nginx:
     image: ghcr.io/mrandersonxx/paragliding-geraeteverwaltung-nginx:latest

@@ -47,6 +47,7 @@ function pageHeader(string $title): void
                 <a href="/categories.php"><?= e(__('nav.documents')); ?></a>
                 <a href="/settings.php"><?= e(__('nav.settings')); ?></a>
                 <a href="/backup.php"><?= e(__('nav.import_export')); ?></a>
+                <a href="/database.php"><?= e(__('nav.database')); ?></a>
                 <a href="/audit_log.php"><?= e(__('nav.audit_log')); ?></a>
             <?php endif; ?>
         </nav>

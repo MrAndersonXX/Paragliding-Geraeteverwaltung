@@ -251,7 +251,7 @@ docker compose exec app sh -lc 'touch /var/www/html/storage/data/.test && rm /va
 
 Die Emoticon-Auswahl wird beim App-Image-Build aus der offiziellen aktuellen Unicode-Datei geladen und nach Unicode-Haupt- und Untergruppen kategorisiert. Nach einem neuen Unicode-Release das App-Image mit `--no-cache` neu bauen.
 
-Der Compose-Stack besteht bewusst nur aus PHP-FPM und Nginx. Die Anwendung speichert ihre Daten als JSON in `storage/data`; MariaDB und Redis werden für diesen MVP nicht benötigt.
+Der Compose-Stack besteht aus PHP-FPM, Nginx und MariaDB. Die Anwendungsdaten (Geräte, Benutzer, Einstellungen, Kategorien, Protokoll) liegen in der Datenbank (Tabellen `data_records` und `data_objects`); Uploads, Bilder und Sicherungen bleiben unter `storage`. Zugangsdaten kommen aus `DB_PASSWORD` und `DB_ROOT_PASSWORD` (Entwicklung: Standard `glider`). Beim ersten Start werden vorhandene `storage/data/*.json` einmalig in die Datenbank übernommen und bleiben als Kopie liegen. Administratoren können die Rohdaten unter `/database.php` einsehen und bearbeiten.
 
 Zum Beenden:
 

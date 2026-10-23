@@ -4,7 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- Added an administrator page `/database.php` to view and edit the raw database records and objects.
+
 ### Changed
+- Application data is now stored in MariaDB instead of JSON files; existing `storage/data/*.json` files are imported once on first start. Backups still export and import the same ZIP format.
+- All Compose files now include a MariaDB service; `docker-compose.synology.yml` uses `/volume1/docker/glider-manager` and requires `DB_PASSWORD` and `DB_ROOT_PASSWORD`.
 - Began a visual refinement of the application with a denser grid, lighter surfaces, compact controls and more precise spacing.
 - The equipment image viewer now fills its frame and document links open in a new browser tab.
 - Docker publishing now uses the pinned Ubuntu 24.04 GitHub Actions runner.

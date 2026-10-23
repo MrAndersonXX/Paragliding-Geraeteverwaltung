@@ -2,6 +2,7 @@
 
 namespace Glider;
 
+require_once __DIR__ . '/Database.php';
 require_once __DIR__ . '/AuditLog.php';
 require_once __DIR__ . '/RegionalSettings.php';
 require_once __DIR__ . '/helpers.php';
@@ -17,30 +18,130 @@ class Storage
         }
     }
 
+    private static bool $bootstrapped = false;
+
     public static function readJson(string $filename, array $default = []): array
     {
-        self::ensure();
-        $path = self::DATA_DIR . '/' . $filename;
+        self::bootstrap();
+        $name = self::collectionName($filename);
+        $pdo = Database::pdo();
 
-        if (!file_exists($path)) {
+        $stmt = $pdo->prepare('SELECT data FROM data_records WHERE collection = ? ORDER BY position, record_id');
+        $stmt->execute([$name]);
+        $rows = $stmt->fetchAll(\PDO::FETCH_COLUMN);
+        if ($rows !== []) {
+            return array_map(static fn (string $raw): array => (array) json_decode($raw, true), $rows);
+        }
+
+        $stmt = $pdo->prepare('SELECT data FROM data_objects WHERE name = ?');
+        $stmt->execute([$name]);
+        $raw = $stmt->fetchColumn();
+        if ($raw === false) {
             self::writeJson($filename, $default);
             return $default;
         }
 
-        $raw = file_get_contents($path);
-        if ($raw === false || trim($raw) === '') {
-            return $default;
-        }
-
-        $decoded = json_decode($raw, true);
+        $decoded = json_decode((string) $raw, true);
         return is_array($decoded) ? $decoded : $default;
+    }
+
+    public static function exists(string $filename): bool
+    {
+        self::bootstrap();
+        $name = self::collectionName($filename);
+        $pdo = Database::pdo();
+        foreach (['data_records' => 'collection', 'data_objects' => 'name'] as $table => $column) {
+            $stmt = $pdo->prepare("SELECT 1 FROM $table WHERE $column = ? LIMIT 1");
+            $stmt->execute([$name]);
+            if ($stmt->fetchColumn() !== false) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static function writeJson(string $filename, array $data): void
     {
+        self::bootstrap();
+        $name = self::collectionName($filename);
+        $pdo = Database::pdo();
+        $flags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR;
+
+        $pdo->beginTransaction();
+        try {
+            $pdo->prepare('DELETE FROM data_records WHERE collection = ?')->execute([$name]);
+            $pdo->prepare('DELETE FROM data_objects WHERE name = ?')->execute([$name]);
+
+            if (self::isRecordList($data)) {
+                foreach (array_chunk($data, 200, true) as $chunk) {
+                    $placeholders = [];
+                    $params = [];
+                    foreach ($chunk as $position => $item) {
+                        $placeholders[] = '(?, ?, ?, ?)';
+                        array_push($params, $name, (int) $item['id'], $position, json_encode($item, $flags));
+                    }
+                    $pdo->prepare('INSERT INTO data_records (collection, record_id, position, data) VALUES ' . implode(',', $placeholders))->execute($params);
+                }
+            } else {
+                $pdo->prepare('INSERT INTO data_objects (name, data) VALUES (?, ?)')->execute([$name, json_encode($data, $flags)]);
+            }
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+    }
+
+    private static function collectionName(string $filename): string
+    {
+        return preg_replace('/\.json$/', '', basename($filename));
+    }
+
+    // Nicht leere Liste, deren Einträge alle eine eindeutige numerische id haben.
+    private static function isRecordList(array $data): bool
+    {
+        if ($data === [] || !array_is_list($data)) {
+            return false;
+        }
+        $ids = [];
+        foreach ($data as $item) {
+            if (!is_array($item) || !isset($item['id']) || !is_numeric($item['id']) || isset($ids[(int) $item['id']])) {
+                return false;
+            }
+            $ids[(int) $item['id']] = true;
+        }
+        return true;
+    }
+
+    // Übernimmt vorhandene JSON-Dateien aus storage/data einmalig in die Datenbank; die Dateien bleiben liegen.
+    private static function bootstrap(): void
+    {
+        if (self::$bootstrapped) {
+            return;
+        }
+        self::$bootstrapped = true;
         self::ensure();
-        $path = self::DATA_DIR . '/' . $filename;
-        file_put_contents($path, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+
+        $pdo = Database::pdo();
+        $isDone = static fn (): bool => $pdo->query("SELECT 1 FROM data_objects WHERE name = '_legacy_import'")->fetchColumn() !== false;
+        if ($isDone()) {
+            return;
+        }
+
+        $pdo->query("SELECT GET_LOCK('glider_legacy_import', 60)")->fetchColumn();
+        try {
+            if (!$isDone()) {
+                foreach (glob(self::DATA_DIR . '/*.json') ?: [] as $path) {
+                    $decoded = json_decode((string) file_get_contents($path), true);
+                    if (is_array($decoded)) {
+                        self::writeJson(basename($path), $decoded);
+                    }
+                }
+                $pdo->prepare('INSERT INTO data_objects (name, data) VALUES (?, ?)')->execute(['_legacy_import', json_encode(['imported_at' => date('c')])]);
+            }
+        } finally {
+            $pdo->query("SELECT RELEASE_LOCK('glider_legacy_import')")->fetchColumn();
+        }
     }
 
     public static function readEquipment(): array

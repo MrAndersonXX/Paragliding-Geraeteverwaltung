@@ -1,14 +1,17 @@
 /* Glider Equipment Tracker - layout of the Idea Hub (see /home/hub.css there).
    This file is self-contained, so the application looks the same without the hub.
 
-   - Calm neutral surfaces: white or black, tiles in --card, no borders and few lines.
+   - Warm light ground with white tiles in --card (dark: warm black), no borders and few lines.
+   - The top bar carries the colour of the area (--tint, here blue); a few tiles repeat it.
    - Large headings, secondary information small and in --muted.
    - One accent colour (--acc), used sparingly: main button, links, small highlights.
    - Slim translucent top bar that stays in place; always light and dark, desktop and phone. */
 :root {
     color-scheme: light dark;
-    --bg: #fff; --card: #f5f5f7; --text: #1d1d1f; --muted: #6a6a6f; --line: #dcdce1;
-    --acc: #8c2f61; --on: #fff; --err: #a32020; --ok: #1d6b3c; --bar: rgba(255, 255, 255, .8);
+    --bg: #faf6f2; --card: #fff; --text: #1d1d1f; --muted: #6b645f; --line: #e6dfd8;
+    --tint: #dfeef8; --ink: #174a68; --ink2: #3a667f;
+    --tint-b: #f9e9d3; --ink-b: #6b4312; --ink2-b: #7d5826; --tint-c: #efe9e3; --ink-c: #45403b; --ink2-c: #6b645d;
+    --acc: #8c2f61; --on: #fff; --err: #a32020; --ok: #1d6b3c; --bar: rgba(223, 238, 248, .84);
     --sh: 0 1px 2px rgba(0, 0, 0, .1), 0 8px 22px rgba(0, 0, 0, .13);
     --ok-bg: #e8f5ec; --err-bg: #fdeceb;
     --ev-purchase: #f6e7c4; --ev-purchase-t: #6b4f12;
@@ -20,8 +23,10 @@
 }
 @media (prefers-color-scheme: dark) {
     :root {
-        --bg: #000; --card: #1c1c1e; --text: #f5f5f7; --muted: #a1a1a6; --line: #38383c;
-        --acc: #ee93bd; --on: #2a0a1a; --err: #ff9a9a; --ok: #8fdcaa; --bar: rgba(0, 0, 0, .72);
+        --bg: #141212; --card: #221f1e; --text: #f7f3f0; --muted: #aca49f; --line: #3d3836;
+        --tint: #16303f; --ink: #cbe5f5; --ink2: #94b9cd;
+        --tint-b: #3a2a17; --ink-b: #f7ddb9; --ink2-b: #cdaa7c; --tint-c: #2b2726; --ink-c: #ece6e1; --ink2-c: #b0a7a1;
+        --acc: #ee93bd; --on: #2a0a1a; --err: #ff9a9a; --ok: #8fdcaa; --bar: rgba(22, 48, 63, .84);
         --sh: 0 0 0 1px rgba(255, 255, 255, .16), 0 12px 30px rgba(0, 0, 0, .6);
         --ok-bg: #12301d; --err-bg: #3a1717;
         --ev-purchase: #42340f; --ev-purchase-t: #f3d98f;
@@ -55,10 +60,10 @@ h4 { font-size: 1rem; font-weight: 600; margin: 0 0 10px; }
     -webkit-backdrop-filter: saturate(1.8) blur(20px); backdrop-filter: saturate(1.8) blur(20px);
 }
 .topbar-inner { max-width: 1280px; min-height: 60px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; gap: 28px; }
-.brand { color: var(--text); font-size: 1.2rem; font-weight: 600; letter-spacing: -.02em; text-decoration: none; white-space: nowrap; }
+.brand { color: var(--ink); font-size: 1.2rem; font-weight: 600; letter-spacing: -.02em; text-decoration: none; white-space: nowrap; }
 .topnav, .topnav-end { display: flex; align-items: center; gap: 22px; }
 .topnav-end { margin-left: auto; }
-.topnav a, .topnav-end a, .topmenu summary { color: var(--text); font-size: .875rem; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.topnav a, .topnav-end a, .topmenu summary { color: var(--ink); font-size: .875rem; text-decoration: none; white-space: nowrap; cursor: pointer; }
 .topnav a:hover, .topnav-end a:hover, .topmenu summary:hover, .topnav a[aria-current], .topnav-end a[aria-current], .topmenu.current > summary { color: var(--acc); }
 .topnav a[aria-current], .topnav-end a[aria-current] { font-weight: 600; }
 .topmenu { position: relative; }
@@ -66,10 +71,10 @@ h4 { font-size: 1rem; font-weight: 600; margin: 0 0 10px; }
 .topmenu summary::-webkit-details-marker, .language-switcher summary::-webkit-details-marker { display: none; }
 .topmenu summary::after { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 2px 3px 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .topmenu-list { position: absolute; left: -14px; top: calc(100% + 12px); min-width: 210px; padding: 8px; border-radius: 16px; background: var(--bg); box-shadow: var(--sh); display: grid; }
-.topmenu-list a { padding: 9px 12px; border-radius: 10px; }
+.topmenu-list a { color: var(--text); padding: 9px 12px; border-radius: 10px; }
 .topmenu-list a:hover { background: var(--card); }
 .nav-user { display: inline-flex; align-items: center; gap: 7px; }
-.role-badge { color: var(--muted); font-size: .8rem; font-weight: 400; }
+.role-badge { color: var(--ink2); font-size: .8rem; font-weight: 400; }
 .nav-toggle { display: none; }
 
 .language-switcher { position: relative; width: max-content; }
@@ -103,8 +108,10 @@ button.language-option:hover { background: var(--card); }
 .form-section, .detail-section, .stat-box, fieldset, .password-requirements { min-width: 0; background: var(--card); border: 0; border-radius: 24px; padding: 26px 28px 28px; }
 .detail-section.version-inventory, .timeline-section { grid-column: 1 / -1; }
 .stats-grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
-.stat-box { display: flex; flex-direction: column; margin: 0; }
-.stat-box span { color: var(--muted); font-size: .95rem; }
+.stat-box { display: flex; flex-direction: column; margin: 0; background: var(--tint); color: var(--ink); --sub: var(--ink2); }
+.stat-box:nth-child(2) { background: var(--tint-b); color: var(--ink-b); --sub: var(--ink2-b); }
+.stat-box:nth-child(3) { background: var(--tint-c); color: var(--ink-c); --sub: var(--ink2-c); }
+.stat-box span { color: var(--sub); font-size: .95rem; }
 .stat-box strong { font-size: 2.6rem; font-weight: 600; letter-spacing: -.025em; line-height: 1.15; margin-top: 6px; }
 .detail-grid { display: grid; }
 .detail-row { display: grid; grid-template-columns: minmax(8.5rem, 2fr) minmax(0, 3fr); gap: 4px 16px; padding: 10px 0; }
@@ -303,7 +310,7 @@ button.emoji-option.selected { background: var(--card); box-shadow: 0 0 0 2px va
     .topnav, .topnav-end { display: none; }
     .menu-open .topnav, .menu-open .topnav-end { display: flex; flex-basis: 100%; flex-direction: column; align-items: stretch; gap: 0; margin: 0; }
     .menu-open .topbar-inner { max-height: 100vh; max-height: 100dvh; overflow-y: auto; padding-top: 10px; padding-bottom: 14px; }
-    .menu-open.topbar { background: var(--bg); }
+    .menu-open.topbar { background: var(--tint); }
     .topnav a, .topnav-end a, .topmenu summary { padding: 11px 0; font-size: 1rem; }
     .topmenu-list { position: static; padding: 0 0 6px 16px; box-shadow: none; background: none; }
     .topmenu-list a { padding: 9px 0; }

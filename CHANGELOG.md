@@ -9,6 +9,7 @@ All notable changes to this project will be documented in this file.
 - Added an administrator page `/database.php` to view and edit the raw database records and objects.
 
 ### Changed
+- Warmer colours: soft light ground with white tiles, a blue top bar and tinted figures on the overview, each with a muted dark variant.
 - Redesigned the interface in the layout of the Idea Hub: slim top bar with an administration menu instead of the sidebar, neutral tiles, one accent colour, automatic dark mode and a calendar that scrolls sideways on phones. The stylesheet was rewritten and stays self-contained.
 - Application data is now stored in MariaDB instead of JSON files; existing `storage/data/*.json` files are imported once on first start. Backups still export and import the same ZIP format.
 - All Compose files now include a MariaDB service; `docker-compose.synology.yml` uses `/volume1/docker/glider-manager` and requires `DB_PASSWORD` and `DB_ROOT_PASSWORD`.

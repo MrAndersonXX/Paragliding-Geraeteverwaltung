@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'update_profile') {
     $firstName = trim((string) ($_POST['first_name'] ?? ''));
     $lastName = trim((string) ($_POST['last_name'] ?? ''));
     $email = trim((string) ($_POST['email'] ?? ''));
-    $password = (string) ($_POST['password'] ?? '');
+    $password = Auth::hubMode() ? '' : (string) ($_POST['password'] ?? '');
     $passwordConfirm = (string) ($_POST['password_confirm'] ?? '');
     $selectedEmoji = trim((string) ($_POST['emoji'] ?? ''));
 
@@ -133,7 +133,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'update_profile') {
     exit;
 } elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && $action === 'deactivate_profile') {
     $currentPassword = (string) ($_POST['current_password'] ?? '');
-    if (!password_verify($currentPassword, (string) ($user['password_hash'] ?? ''))) {
+    if (!Auth::hubMode() && !password_verify($currentPassword, (string) ($user['password_hash'] ?? ''))) {
         $message = 'Das aktuelle Passwort ist nicht korrekt.';
         $messageClass = 'alert alert-error';
     } elseif (!Auth::deactivateUser((int) $user['id'])) {
@@ -172,14 +172,14 @@ if (isset($_GET['saved'])): ?><div class="alert">Profil wurde gespeichert.</div>
                 <label>Aktueller Userlevel<input type="text" value="<?= ($user['role'] ?? 'admin') === 'admin' ? 'Administrator' : 'Benutzer'; ?>" disabled title="Der Userlevel kann nur von einem Administrator über die Benutzerverwaltung geändert werden." /></label>
                 <label>Kontostatus<input type="text" value="<?= e(match (Auth::accountStatus($user)) { Auth::STATUS_PENDING_VERIFICATION => 'E-Mail-Bestätigung ausstehend', Auth::STATUS_PENDING_APPROVAL => 'Freigabe ausstehend', Auth::STATUS_DEACTIVATED => 'Deaktiviert', default => 'Aktiv' }); ?>" disabled title="Der Kontostatus wird durch Registrierung oder Benutzerverwaltung festgelegt." /></label>
             </section>
-            <section class="form-section">
+            <?php if (!Auth::hubMode()): ?><section class="form-section">
                 <h3>Passwort</h3>
                 <div class="row two-col">
                     <label>Neues Passwort (optional ändern)<input type="password" name="password" minlength="12" /></label>
                     <label><?= e(__('form.password_confirm')); ?><input type="password" name="password_confirm" minlength="12" /></label>
                 </div>
                 <?php passwordRequirements(optional: true); ?>
-            </section>
+            </section><?php endif; ?>
             <section class="form-section">
                 <h3>Emoticon</h3>
                 <?php emojiPicker($emojiGroups, (string) ($user['emoji'] ?? '')); ?>
@@ -210,7 +210,7 @@ if (isset($_GET['saved'])): ?><div class="alert">Profil wurde gespeichert.</div>
     <p>Dein Konto wird deaktiviert und alle dir zugeordneten Geräte werden archiviert. Ein Administrator kann dein Konto später wieder aktivieren.</p>
     <form method="post" class="stacked-form" data-confirm="Profil wirklich deaktivieren? Deine Geräte werden archiviert und du wirst abgemeldet.">
         <input type="hidden" name="action" value="deactivate_profile" />
-        <label>Aktuelles Passwort<input type="password" name="current_password" required /></label>
+        <?php if (!Auth::hubMode()): ?><label>Aktuelles Passwort<input type="password" name="current_password" required /></label><?php endif; ?>
         <button type="submit" class="button-danger">Profil deaktivieren</button>
     </form>
 </section>

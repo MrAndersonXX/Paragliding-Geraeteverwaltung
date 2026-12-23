@@ -20,6 +20,7 @@ if (Auth::requiresInitialSetup()) {
     header('Location: /setup.php');
     exit;
 }
+Auth::closeOwnLogin();
 if (Auth::user() !== null) {
     header('Location: /');
     exit;

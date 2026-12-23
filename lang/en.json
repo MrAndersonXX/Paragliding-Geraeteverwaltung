@@ -108,6 +108,15 @@
     "emoji.group.symbols": "Symbols",
     "emoji.group.travel_places": "Travel & Places",
 
+    "hub.not_assigned_title": "Not assigned yet",
+    "hub.not_assigned": "Your login “{login}” does not belong to an active user in the Glider Equipment Tracker yet. An administrator can assign it.",
+    "hub.back": "Back to the overview",
+    "hub.role_and_login": "Role and sign-in",
+    "hub.logins": "Idea Hub logins",
+    "hub.logins_hint": "Whoever signs in to the Idea Hub with this name works here as this user. Separate several names with commas.",
+    "hub.login_taken": "The login “{login}” is already assigned to another user.",
+    "hub.own_login_required": "Your own login must stay assigned to you, otherwise you lock yourself out.",
+
     "login.deactivated": "This user account has been deactivated.",
     "login.imported": "The backup has been restored. Please sign in again.",
     "login.invalid_credentials": "Email address or password is incorrect.",

@@ -28,35 +28,45 @@ function pageHeader(string $title): void
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title><?= e($title); ?> | <?= e($appName); ?></title>
-        <link rel="stylesheet" href="/assets/styles.css" />
+        <link rel="stylesheet" href="/assets/styles.css?v=<?= (int) @filemtime(__DIR__ . '/assets/styles.css'); ?>" />
     </head>
     <body>
-    <aside class="sidebar" data-sidebar>
+    <?php
+    $currentUser = Auth::user();
+    $script = '/' . basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+    $activePage = ['/index.php' => '/', '/equipment_form.php' => '/equipment_list.php', '/inspection.php' => '/equipment_list.php'][$script] ?? $script;
+    $current = static fn (string $page): string => $page === $activePage ? ' aria-current="page"' : '';
+    $adminPages = ['/equipment_types.php', '/users.php', '/categories.php', '/settings.php', '/backup.php', '/database.php', '/audit_log.php'];
+    ?>
+    <header class="topbar" data-nav>
+        <div class="topbar-inner">
         <a class="brand" href="/"><?= e($appName); ?></a>
-        <button class="sidebar-toggle" type="button" data-sidebar-toggle aria-controls="primary-navigation" aria-expanded="false">
-            <span class="sidebar-toggle-icon" aria-hidden="true"></span>
-            <span><?= e(__('app.menu')); ?></span>
-        </button>
-        <nav class="sidebar-nav" id="primary-navigation">
-            <a href="/"><?= e(__('nav.overview')); ?></a>
-            <a href="/equipment_list.php"><?= e(__('nav.equipment')); ?></a>
-            <a href="/calendar.php"><?= e(__('nav.calendar')); ?></a>
+        <button class="nav-toggle" type="button" data-nav-toggle aria-controls="primary-navigation" aria-expanded="false"><?= e(__('app.menu')); ?></button>
+        <nav class="topnav" id="primary-navigation">
+            <a href="/"<?= $current('/'); ?>><?= e(__('nav.overview')); ?></a>
+            <a href="/equipment_list.php"<?= $current('/equipment_list.php'); ?>><?= e(__('nav.equipment')); ?></a>
+            <a href="/calendar.php"<?= $current('/calendar.php'); ?>><?= e(__('nav.calendar')); ?></a>
             <?php if (Auth::isAdmin()): ?>
-                <a href="/equipment_types.php"><?= e(__('nav.equipment_types')); ?></a>
-                <a href="/users.php"><?= e(__('nav.users')); ?></a>
-                <a href="/categories.php"><?= e(__('nav.documents')); ?></a>
-                <a href="/settings.php"><?= e(__('nav.settings')); ?></a>
-                <a href="/backup.php"><?= e(__('nav.import_export')); ?></a>
-                <a href="/database.php"><?= e(__('nav.database')); ?></a>
-                <a href="/audit_log.php"><?= e(__('nav.audit_log')); ?></a>
+                <details class="topmenu<?= in_array($activePage, $adminPages, true) ? ' current' : ''; ?>">
+                    <summary><?= e(__('layout.eyebrow')); ?></summary>
+                    <div class="topmenu-list">
+                        <a href="/equipment_types.php"<?= $current('/equipment_types.php'); ?>><?= e(__('nav.equipment_types')); ?></a>
+                        <a href="/users.php"<?= $current('/users.php'); ?>><?= e(__('nav.users')); ?></a>
+                        <a href="/categories.php"<?= $current('/categories.php'); ?>><?= e(__('nav.documents')); ?></a>
+                        <a href="/settings.php"<?= $current('/settings.php'); ?>><?= e(__('nav.settings')); ?></a>
+                        <a href="/backup.php"<?= $current('/backup.php'); ?>><?= e(__('nav.import_export')); ?></a>
+                        <a href="/database.php"<?= $current('/database.php'); ?>><?= e(__('nav.database')); ?></a>
+                        <a href="/audit_log.php"<?= $current('/audit_log.php'); ?>><?= e(__('nav.audit_log')); ?></a>
+                    </div>
+                </details>
             <?php endif; ?>
         </nav>
-        <?php $currentUser = Auth::user(); ?>
-        <div class="sidebar-footer">
-            <a class="sidebar-user" href="/profile.php">
-                <span class="sidebar-user-emoji"><?= e($currentUser['emoji'] ?? '👤'); ?></span>
-                <span class="sidebar-user-name"><?= e(trim(($currentUser['first_name'] ?? '') . ' ' . ($currentUser['last_name'] ?? ''))); ?></span>
-                <span class="role-badge"><?= e((($currentUser['role'] ?? 'admin') === 'admin') ? __('nav.administrator') : __('nav.user')); ?></span>
+        <div class="topnav-end">
+            <?php if (Auth::hubMode()): ?><a href="/home/">Idea Hub</a><?php else: ?><a href="/logout.php"><?= e(__('nav.logout')); ?></a><?php endif; ?>
+            <a class="nav-user" href="/profile.php"<?= $current('/profile.php'); ?>>
+                <span aria-hidden="true"><?= e($currentUser['emoji'] ?? '👤'); ?></span>
+                <span><?= e(trim(($currentUser['first_name'] ?? '') . ' ' . ($currentUser['last_name'] ?? ''))); ?></span>
+                <?php if (Auth::isAdmin()): ?><span class="role-badge"><?= e(__('nav.administrator')); ?></span><?php endif; ?>
             </a>
             <details class="language-switcher">
                 <summary aria-label="<?= e(__('language.choose')); ?>" title="<?= e(__('language.choose')); ?>"><img src="<?= e(I18n::locales()[$locale]['flag']); ?>" alt="" /></summary>
@@ -71,12 +81,11 @@ function pageHeader(string $title): void
                     <?php endforeach; ?>
                 </div>
             </details>
-            <a href="/logout.php"><?= e(__('nav.logout')); ?></a>
         </div>
-    </aside>
+        </div>
+    </header>
     <main class="container">
         <div class="page-heading">
-            <p class="eyebrow"><?= e(t('layout.eyebrow')); ?></p>
             <h1><?= e($title); ?></h1>
         </div>
     <?php
@@ -191,19 +200,19 @@ function pageFooter(): void
             });
         });
     });
-    document.querySelectorAll('[data-sidebar-toggle]').forEach(function (toggle) {
-        const sidebar = toggle.closest('[data-sidebar]');
-        if (!sidebar) {
-            return;
-        }
+    document.querySelectorAll('[data-nav-toggle]').forEach(function (toggle) {
+        const bar = toggle.closest('[data-nav]');
         toggle.addEventListener('click', function () {
-            const isOpen = sidebar.classList.toggle('menu-open');
-            toggle.setAttribute('aria-expanded', String(isOpen));
+            toggle.setAttribute('aria-expanded', String(bar.classList.toggle('menu-open')));
         });
-        sidebar.querySelectorAll('.sidebar-nav a, .sidebar-footer a').forEach(function (link) {
-            link.addEventListener('click', function () {
-                sidebar.classList.remove('menu-open');
-                toggle.setAttribute('aria-expanded', 'false');
+        const menus = bar.querySelectorAll('details');
+        document.addEventListener('click', function (event) {
+            menus.forEach(function (menu) { if (!menu.contains(event.target)) { menu.open = false; } });
+        });
+        bar.addEventListener('keydown', function (event) {
+            if (event.key !== 'Escape') { return; }
+            menus.forEach(function (menu) {
+                if (menu.open) { menu.open = false; menu.querySelector('summary').focus(); }
             });
         });
     });

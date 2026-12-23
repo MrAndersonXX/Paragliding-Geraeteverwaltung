@@ -27,11 +27,97 @@ class Auth
         I18n::applyRequestedLocale();
         self::migrateUsers();
         self::$booted = true;
+        if (self::hubMode()) {
+            self::applyHubLogin();
+            return;
+        }
+        if (!empty($_SESSION['hub_login'])) {
+            // Signed in through the Idea Hub before: does not count for the app's own login.
+            unset($_SESSION['hub_login'], $_SESSION['user_id']);
+        }
         self::restoreRememberedLogin();
         $user = self::findUser((int) ($_SESSION['user_id'] ?? 0));
         if ($user !== null && !empty($_COOKIE[self::REMEMBER_COOKIE])) {
             self::renewRememberToken($user, (string) $_COOKIE[self::REMEMBER_COOKIE]);
         }
+    }
+
+    /**
+     * The Idea Hub signs people in, the app's own login is closed. HUB_SSO, HUB_LOGIN and HUB_OPEN are set only by the
+     * web server (fastcgi_param); request headers arrive as HTTP_* and cannot reach them.
+     */
+    public static function hubMode(): bool
+    {
+        return ($_SERVER['HUB_SSO'] ?? '') === '1';
+    }
+
+    /** Login name confirmed by the hub, "" if nobody is signed in there. */
+    public static function hubLogin(): string
+    {
+        return trim(rawurldecode((string) ($_SERVER['HUB_LOGIN'] ?? '')));
+    }
+
+    /** Hub logins assigned to a user (comma-separated in the user record), lower case. */
+    public static function hubLogins(array $user): array
+    {
+        return self::parseHubLogins((string) ($user['hub_logins'] ?? ''));
+    }
+
+    public static function parseHubLogins(string $value): array
+    {
+        $names = array_map(static fn (string $name): string => mb_strtolower(trim($name)), explode(',', $value));
+        return array_values(array_unique(array_filter($names, static fn (string $name): bool => $name !== '')));
+    }
+
+    /** The hub has already checked who this is: use the user this login is assigned to, never another one. */
+    private static function applyHubLogin(): void
+    {
+        $login = mb_strtolower(self::hubLogin());
+        $open = ($_SERVER['HUB_OPEN'] ?? '') === '1';
+        $matches = array_values(array_filter(Storage::readUsers(), static fn (array $user): bool =>
+            $login !== '' && in_array($login, self::hubLogins($user), true) && self::accountStatus($user) === self::STATUS_ACTIVE
+        ));
+        if ($matches === [] && $open) {
+            // Protection of the hub switched off or emergency access: open to everyone at home, like the other areas.
+            $matches = array_slice(self::activeAdministrators(), 0, 1);
+        }
+        if (count($matches) !== 1) {
+            unset($_SESSION['user_id']);
+            $_SESSION['hub_login'] = $login;
+            return;
+        }
+        $user = $matches[0];
+        if ((int) ($_SESSION['user_id'] ?? 0) !== (int) $user['id'] || ($_SESSION['hub_login'] ?? '') !== $login) {
+            session_regenerate_id(true);
+            $_SESSION['user_id'] = (int) $user['id'];
+            $_SESSION['hub_login'] = $login;
+            AuditLog::recordEvent('technical', 'authentication', 'login', (int) $user['id'], self::userLabel($user));
+        }
+    }
+
+    /** Pages of the app's own login (sign-in, registration, password reset) are closed while the hub signs people in. */
+    public static function closeOwnLogin(): void
+    {
+        if (!self::hubMode()) {
+            return;
+        }
+        if (self::user() === null) {
+            self::denyHubLogin();
+        }
+        header('Location: ' . '/');
+        exit;
+    }
+
+    private static function denyHubLogin(): never
+    {
+        $h = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
+        http_response_code(403);
+        header('Cache-Control: no-store');
+        echo '<!DOCTYPE html><html lang="' . $h(I18n::locale()) . '"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>'
+            . $h(I18n::t('hub.not_assigned_title')) . '</title><link rel="stylesheet" href="' . $h('/assets/styles.css') . '" /></head><body><main class="container"><section class="card"><h1>'
+            . $h(I18n::t('hub.not_assigned_title')) . '</h1><p>' . $h(I18n::t('hub.not_assigned', ['login' => self::hubLogin()])) . '</p><p><a class="button-link" href="/home/">'
+            . $h(I18n::t('hub.back')) . '</a></p></section></main></body></html>';
+        exit;
     }
 
     public static function requireLogin(): void
@@ -40,6 +126,9 @@ class Auth
         if (self::requiresInitialSetup()) {
             header('Location: /setup.php');
             exit;
+        }
+        if (self::user() === null && self::hubMode()) {
+            self::denyHubLogin();
         }
         if (self::user() === null) {
             $target = $_SERVER['REQUEST_URI'] ?? '/';

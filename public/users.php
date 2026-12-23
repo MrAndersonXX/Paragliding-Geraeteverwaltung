@@ -78,10 +78,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $role = ($_POST['role'] ?? 'user') === 'admin' ? 'admin' : 'user';
     $password = (string) ($_POST['password'] ?? '');
     $passwordConfirm = (string) ($_POST['password_confirm'] ?? '');
+    $hub = Auth::hubMode();
+    $hubLogins = $hub ? Auth::parseHubLogins((string) ($_POST['hub_logins'] ?? '')) : [];
+    $hubTaken = '';
+    foreach ($users as $existing) {
+        if ((int) ($existing['id'] ?? 0) !== $id) {
+            $hubTaken = (string) (array_values(array_intersect($hubLogins, Auth::hubLogins($existing)))[0] ?? $hubTaken);
+        }
+    }
     $adminCount = count(Auth::activeAdministrators());
     if ($firstName === '' || $lastName === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $message = 'Bitte Vorname, Nachname und eine gültige E-Mail-Adresse eingeben.';
-    } elseif (!$editUser && !PasswordPolicy::isValid($password)) {
+    } elseif ($hubTaken !== '') {
+        $message = __('hub.login_taken', ['login' => $hubTaken]);
+    } elseif ($hub && $editUser && $id === (int) (Auth::user()['id'] ?? 0) && in_array(mb_strtolower(Auth::hubLogin()), Auth::hubLogins($editUser), true) && !in_array(mb_strtolower(Auth::hubLogin()), $hubLogins, true)) {
+        $message = __('hub.own_login_required');
+    } elseif (!$hub && !$editUser && !PasswordPolicy::isValid($password)) {
         $message = __('password.invalid');
     } elseif ($password !== '' && $password !== $passwordConfirm) {
         $message = __('password.confirmation_mismatch');
@@ -97,7 +109,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $item['password_hash'] = password_hash($password, PASSWORD_DEFAULT);
             }
         }
-        if ($editUser && !isset($item['password_hash'])) {
+        if ($hub) {
+            $item['hub_logins'] = implode(', ', $hubLogins);
+        }
+        if ($editUser && !isset($item['password_hash']) && isset($editUser['password_hash'])) {
             $item['password_hash'] = $editUser['password_hash'];
         }
         if ($message === '') {
@@ -133,7 +148,7 @@ if (isset($_GET['saved'])): ?><div class="alert">Benutzer wurde gespeichert.</di
         <input type="hidden" name="id" value="<?= e($editUser['id'] ?? ''); ?>" />
         <div class="form-sections">
             <section class="form-section"><h3>Kontaktdaten</h3><div class="row two-col"><label>Vorname<input type="text" name="first_name" value="<?= e($editUser['first_name'] ?? ''); ?>" required /></label><label>Nachname<input type="text" name="last_name" value="<?= e($editUser['last_name'] ?? ''); ?>" required /></label></div><label>E-Mail-Adresse<input type="email" name="email" value="<?= e($editUser['email'] ?? ''); ?>" required /></label></section>
-            <section class="form-section"><h3>Rolle &amp; Passwort</h3><div class="row two-col"><label>Rolle<select name="role"><option value="user" <?= (($editUser['role'] ?? 'user') === 'user') ? 'selected' : ''; ?>>Benutzer</option><option value="admin" <?= (($editUser['role'] ?? 'admin') === 'admin') ? 'selected' : ''; ?>>Administrator</option></select></label><label>Passwort<?= $editUser ? ' (optional ändern)' : ''; ?><input type="password" name="password" minlength="12" <?= $editUser ? '' : 'required'; ?> /></label></div><div class="row two-col"><label><?= e(__('form.password_confirm')); ?><input type="password" name="password_confirm" minlength="12" <?= $editUser ? '' : 'required'; ?> /></label></div><?php passwordRequirements(optional: $editUser !== null); ?><?php if ($editUser && in_array(Auth::accountStatus($editUser), [Auth::STATUS_PENDING_APPROVAL, Auth::STATUS_DEACTIVATED], true)): ?><p class="form-hint">Dieses Konto ist <?= Auth::accountStatus($editUser) === Auth::STATUS_PENDING_APPROVAL ? 'zur Freigabe bereit' : 'deaktiviert'; ?>. Die ausgewählte Rolle wird beim Aktivieren übernommen.</p><?php endif; ?></section>
+            <section class="form-section"><h3><?= Auth::hubMode() ? e(__('hub.role_and_login')) : 'Rolle &amp; Passwort'; ?></h3><div class="row two-col"><label>Rolle<select name="role"><option value="user" <?= (($editUser['role'] ?? 'user') === 'user') ? 'selected' : ''; ?>>Benutzer</option><option value="admin" <?= (($editUser['role'] ?? 'admin') === 'admin') ? 'selected' : ''; ?>>Administrator</option></select></label><?php if (Auth::hubMode()): ?><label><?= e(__('hub.logins')); ?><input type="text" name="hub_logins" autocapitalize="none" autocomplete="off" spellcheck="false" value="<?= e((string) ($_POST['hub_logins'] ?? $editUser['hub_logins'] ?? '')); ?>" /></label></div><p class="form-hint"><?= e(__('hub.logins_hint')); ?></p><?php else: ?><label>Passwort<?= $editUser ? ' (optional ändern)' : ''; ?><input type="password" name="password" minlength="12" <?= $editUser ? '' : 'required'; ?> /></label></div><div class="row two-col"><label><?= e(__('form.password_confirm')); ?><input type="password" name="password_confirm" minlength="12" <?= $editUser ? '' : 'required'; ?> /></label></div><?php passwordRequirements(optional: $editUser !== null); ?><?php endif; ?><?php if ($editUser && in_array(Auth::accountStatus($editUser), [Auth::STATUS_PENDING_APPROVAL, Auth::STATUS_DEACTIVATED], true)): ?><p class="form-hint">Dieses Konto ist <?= Auth::accountStatus($editUser) === Auth::STATUS_PENDING_APPROVAL ? 'zur Freigabe bereit' : 'deaktiviert'; ?>. Die ausgewählte Rolle wird beim Aktivieren übernommen.</p><?php endif; ?></section>
             <section class="form-section"><h3>Emoticon</h3><?php emojiPicker($emojiGroups, (string) ($editUser['emoji'] ?? '')); ?></section>
         </div>
         <div class="row two-col"><button type="submit" name="action" value="save_user">Benutzer speichern</button><?php if ($editUser && in_array(Auth::accountStatus($editUser), [Auth::STATUS_PENDING_APPROVAL, Auth::STATUS_DEACTIVATED], true)): ?><button type="submit" name="action" value="activate_user" class="button-secondary"><?= Auth::accountStatus($editUser) === Auth::STATUS_PENDING_APPROVAL ? 'Freigeben' : 'Reaktivieren'; ?></button><?php endif; ?></div>
